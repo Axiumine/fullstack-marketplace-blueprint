@@ -6,7 +6,7 @@
 **Date:** 2026-12-03
 **Author:** adr-agent
 **Changelog:**
-v1.45 - 2026-12-03: **[ADR-062](./ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md) added, `accepted`: the Scorecard job runs on a GitHub-hosted runner, so the score is published again.** The platform owner's
+v1.45 - 2026-12-03: **[ADR-062](./ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md) added, `accepted`: the Scorecard job runs on a GitHub-hosted runner, so the score is published again.** The platform owner's The `pre-push` floor gate moves to Scorecard v5.7.0, the release the action runs; no floor number changes.
 decision, for that job only. It supersedes ADR-061 in part; ADR-061 and ADR-054 gain dated notes. One row in §2 added and two re-worded, one name in §3's **Build and quality gates**
 line, and §1's count — now **eleven** supersessions. The `.scorecard-floor` gate and every threshold are unchanged.
 

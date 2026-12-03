@@ -93,7 +93,8 @@ and the badge are gone.)* *(2026-12-03: [ADR-062](./ADR-062-the-scorecard-job-ru
 `.scorecard-floor`: one `aggregate=` line and one `Name=value` line per check. Per-check lines and not
 just the aggregate, because a repository can hold its aggregate while Branch-Protection silently falls to
 0 — some other check having risen by as much. The gate runs the pinned image
-`ghcr.io/ossf/scorecard:v5.5.0@sha256:3f24714e9366917adb7a05635382c97dfecb14b21eaef3dfa2ea48c8e23e0795`,
+`ghcr.io/ossf/scorecard:v5.5.0@sha256:3f24714e9366917adb7a05635382c97dfecb14b21eaef3dfa2ea48c8e23e0795`
+*(2026-12-03: [ADR-062](./ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md) moves the pin to v5.7.0, `sha256:70b14bcf41b0a1dda48742257a95bf284f81a6dca866e5c96e3f533bb102666f`; no floor number changed.)*,
 parses the JSON itself, and never consults the exit status for a verdict. Its own comparison exits 3 for
 *below the floor* so that a crash in the comparison can never be reported as a finding in the repository.
 

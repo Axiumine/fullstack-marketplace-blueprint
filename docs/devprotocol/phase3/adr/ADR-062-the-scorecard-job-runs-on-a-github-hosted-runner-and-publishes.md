@@ -32,7 +32,9 @@ the README badges were removed. A public score that no longer moves says nothing
 2. The job publishes: `publish_results: true`, with `id-token: write` on the job, and `fail_on_publish_error: true`, so a rejected publish
    fails the run instead of leaving a warning nobody reads. `ossf/scorecard-action` moves to v2.6.0, the first release with that input.
 3. The Scorecard badge returns to the top of the seventeen READMEs. `marketplace-services-status` gains it for the first time.
-4. The `.scorecard-floor` gate in `pre-push` is unchanged, and so is every number in the floor files.
+4. The `.scorecard-floor` gate in `pre-push` moves from Scorecard v5.5.0 to v5.7.0, the release the action runs, pinned by digest. Measured on
+   2026-12-03 over the seventeen repositories as GitHub held them, no check and no aggregate differs between the two releases, so every number
+   in the floor files stands.
 
 ## Consequences
 
@@ -45,13 +47,15 @@ the README badges were removed. A public score that no longer moves says nothing
 ### Negative
 
 - One job per repository runs on a machine the owner does not control.
-- The published number comes from the action's Scorecard (v5.7.0) and the workflow's token; the floor gate runs the pinned v5.5.0 image with
-  the owner's token. The two can differ: the published `Branch-Protection` has read `-1` where the gate measures a value.
+- The published run and the floor gate use the same Scorecard release but different tokens, so the two can still differ: the published
+  `Branch-Protection` has read `-1` where the gate measures a value.
+- An action bump that carries a newer Scorecard has to move the hook's pin with it, in all seventeen repositories.
 - Publishing restricts the job's shape: no `run:` step, no `env` or `defaults`, no container or service, and no action outside the approved
   list. A change that breaks one of these turns the run red.
 
 ## Compliance
 
 - `scorecard.yml` is the only workflow that names a GitHub-hosted label, on its one job.
+- The image `pre-push` pins is the Scorecard release the pinned `scorecard-action` runs.
 - That workflow gains no trigger beyond `push` on `main` and `schedule`, and no `run:` step.
 - No workflow gains a `pull_request_target` or `workflow_run` trigger. The fork approval setting stays `all_external_contributors`.
