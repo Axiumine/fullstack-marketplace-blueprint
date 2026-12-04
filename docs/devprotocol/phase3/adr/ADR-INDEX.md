@@ -2,10 +2,14 @@
 # Marketplace
 
 **Status:** baselined
-**Version:** 1.44
-**Date:** 2026-11-28
+**Version:** 1.45
+**Date:** 2026-12-03
 **Author:** adr-agent
 **Changelog:**
+v1.45 - 2026-12-03: **[ADR-062](./ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md) added, `accepted`: the Scorecard job runs on a GitHub-hosted runner, so the score is published again.** The platform owner's The `pre-push` floor gate moves to Scorecard v5.7.0, the release the action runs; no floor number changes.
+decision, for that job only. It supersedes ADR-061 in part; ADR-061 and ADR-054 gain dated notes. One row in §2 added and two re-worded, one name in §3's **Build and quality gates**
+line, and §1's count — now **eleven** supersessions. The `.scorecard-floor` gate and every threshold are unchanged.
+
 v1.44 - 2026-11-28: **[ADR-061](./ADR-061-every-workflow-job-runs-on-the-organisations-self-hosted-runners.md) added, `accepted`: every workflow job runs on the organisation's self-hosted runners.** The platform owner's
 decision: no GitHub-hosted job and no runner created for this platform. It supersedes ADR-054 in part (publishing the score and its badge) and
 ADR-055 in part (the rule against a self-hosted runner); both gain a dated note. The `.scorecard-floor` gate and every threshold are unchanged.
@@ -411,7 +415,7 @@ is untouched, and a decision changes only by a new ADR. It is about *facts*: a f
 simply made true, and a decision that was superseded is written in the past tense with its successor named in
 the header. A reader needs what holds now and which ADR holds it; the record of the change is in this index's
 changelog and in the `Supersedes`/`Superseded by` fields, where it can be read without wading through the
-version that is wrong. Every ADR below is `accepted` except ADR-025, which is superseded, and nine supersessions exist — ADR-037 supersedes ADR-015 *in part*,
+version that is wrong. Every ADR below is `accepted` except ADR-025, which is superseded, and eleven supersessions exist — ADR-037 supersedes ADR-015 *in part*,
 ADR-039 supersedes ADR-032, also in part (the topology it recorded as *owed* is now written, while the rule it made about network
 boundaries survives in narrowed form), and ADR-041 supersedes ADR-011 in part: its 2026-08-26 Amendment only, leaving the main body
 and its refusal of Option C standing word for word. ⚠️ **A fourth landed the same day and is the widest of them**:
@@ -436,7 +440,8 @@ spelling, stand (its value moved to `^26.13.1` the same day, a dated note); ADR-
 2026-11-25 and reverses a decision whole**: ADR-060 supersedes **ADR-025** — `marketplace-services-status` is a repository of its own, tracked as
 the sixteenth submodule, and its gates moved with it, none dropped. ⚠️ **A tenth is dated 2026-11-28 and is the owner's ruling**: ADR-061
 supersedes **ADR-054 and ADR-055, each in part** — the first on publishing the score and its badge, the second on the rule against a
-self-hosted runner — while the score floor and every gate stand. Every other
+self-hosted runner — while the score floor and every gate stand. ⚠️ **An eleventh is dated 2026-12-03 and is the owner's ruling**: ADR-062
+supersedes **ADR-061 in part** — the Scorecard job runs on a GitHub-hosted runner and publishes again. Every other
 decision stands as written, and none contradicts another. Where two ADRs touch the same subject they divide it
 rather than overlap: ADR-001 decides that the platform is seventeen independent histories, ADR-031 decides what
 the parent workspace records about the sixteen it contains.
@@ -519,14 +524,15 @@ required in this repo's ADRs — there is no `agents.config.yaml`, so `complianc
 | ADR-051 | A session exit is a page load | accepted | 2026-08-30 | — | — | Frontend |
 | ADR-052 | A session entrance is a page load too | accepted | 2026-08-30 | — | — | Frontend |
 | ADR-053 | The shared half of the environment is one file at the workspace root, loaded by direnv | accepted, with a dated note of 2026-10-18 on systemd units (SETUP.md §7c) | 2026-08-31 | — | — | Infrastructure and delivery |
-| ADR-054 | The supply-chain score is published by a workflow and floored in `pre-push` | accepted, **amended in part 2026-10-17** — two clauses of §Compliance: the one calling `License` 9→10 a relicensing (superseded by ADR-056) and the one listing `Fuzzing` among the owner's decisions (replaced by a dated outcome); and three dated notes that supersede nothing (the last, 2026-10-18: `CI-Tests` is not floored) — the documented exception route for an unpatched, dev-only advisory (ADR-057) and the lapse of the YAML tab exception (ADR-058); **superseded in part 2026-11-28** — publishing the score and its badge (ADR-061) | 2026-09-20 | — | ADR-056, ADR-061, both in part | Build and quality gates |
+| ADR-054 | The supply-chain score is published by a workflow and floored in `pre-push` | accepted, **amended in part 2026-10-17** — two clauses of §Compliance: the one calling `License` 9→10 a relicensing (superseded by ADR-056) and the one listing `Fuzzing` among the owner's decisions (replaced by a dated outcome); and three dated notes that supersede nothing (the last, 2026-10-18: `CI-Tests` is not floored) — the documented exception route for an unpatched, dev-only advisory (ADR-057) and the lapse of the YAML tab exception (ADR-058); **superseded in part 2026-11-28** — publishing the score and its badge (ADR-061), restored 2026-12-03 (ADR-062) | 2026-09-20 | — | ADR-056, ADR-061, both in part | Build and quality gates |
 | ADR-055 | The gates run on GitHub too, and `main` requires them | accepted, with a dated note of 2026-11-16 that supersedes nothing — §Decision 5's install is `yarn install --immutable` under Yarn 4 (ADR-059); **superseded in part 2026-11-28** — the rule against a self-hosted runner (ADR-061) | 2026-09-20 | — | ADR-061, in part | Build and quality gates |
 | ADR-056 | The `LICENSE` file is the pristine GPL-3.0 text, and the copyright notice lives in the README | accepted — 2026-10-17, by the owner's merge to `main` | 2026-10-17 | ADR-015 and ADR-054, each in part | — | Build and quality gates |
 | ADR-057 | An unpatched, dev-only advisory is accepted in a dated `osv-scanner.toml`, not skipped and not hidden | accepted | 2026-10-17 | — | — | Build and quality gates |
 | ADR-058 | Indentation is two spaces, and the tabs clause of ADR-024 is withdrawn | accepted | 2026-10-17 | ADR-024, in part | — | Build and quality gates |
 | ADR-059 | The package manager is Yarn 4.18.1 with the `node-modules` linker, and `.yarnrc.yml` is committed and refused by content | accepted | 2026-11-16 | ADR-017 and ADR-026, each in part | — | Build and quality gates |
 | ADR-060 | `marketplace-services-status` is a repo of its own, tracked as the sixteenth submodule | accepted | 2026-11-25 | ADR-025 | — | Build and quality gates |
-| ADR-061 | Every workflow job runs on the organisation's self-hosted runners | accepted | 2026-11-28 | ADR-054 and ADR-055, each in part | — | Build and quality gates |
+| ADR-061 | Every workflow job runs on the organisation's self-hosted runners | accepted, **superseded in part 2026-12-03** — the Scorecard job (ADR-062) | 2026-11-28 | ADR-054 and ADR-055, each in part | ADR-062, in part | Build and quality gates |
+| ADR-062 | The Scorecard job runs on a GitHub-hosted runner, so the score is published again | accepted | 2026-12-03 | ADR-061, in part | — | Build and quality gates |
 
 ## 3. By area
 
@@ -542,7 +548,7 @@ ADR-050
 
 **Build and quality gates** — ADR-015, ADR-016, ADR-017, ADR-023, ADR-024, ADR-025, ADR-026, ADR-030,
 ADR-037, ADR-047, ADR-054, ADR-055, ADR-056, ADR-057, ADR-058, ADR-059, ADR-060,
-ADR-061
+ADR-061, ADR-062
 
 **Infrastructure and delivery** — ADR-001, ADR-022, ADR-028, ADR-031, ADR-032, ADR-039, ADR-053
 

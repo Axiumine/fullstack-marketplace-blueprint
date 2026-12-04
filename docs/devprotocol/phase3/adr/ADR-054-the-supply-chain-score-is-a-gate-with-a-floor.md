@@ -15,7 +15,7 @@ is *"Action + local gate"*, the scope is *"wire + full remediation"*, the GitHub
 **Superseded by:** [`ADR-056`](./ADR-056-the-license-file-is-the-pristine-gpl-text.md), **in part, 2026-10-17** — one clause of §Compliance: `License` is no
 owner decision, because the licence was always GPL-3.0 and only the `LICENSE` file's shape kept GitHub from recognising it. The `Fuzzing` clause is not ADR-056's: it was changed by the same piece of work as a dated outcome in §Compliance, and merging that change is the owner's acceptance of it. Everything else here stands.
 [ADR-061](./ADR-061-every-workflow-job-runs-on-the-organisations-self-hosted-runners.md),
-**in part, 2026-11-28** — §Decision 1's publishing of the score and its badge; the floor stays.
+**in part, 2026-11-28** — §Decision 1's publishing of the score and its badge; the floor stays. [ADR-062](./ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md) restored both on 2026-12-03.
 [`ADR-057`](./ADR-057-an-unpatched-dev-only-advisory-is-accepted-in-a-dated-osv-scanner-toml.md) and
 [`ADR-058`](./ADR-058-indentation-is-two-spaces-not-tabs.md) supersede nothing here: each is a dated note in §Compliance, and the ratchet is
 untouched.
@@ -87,13 +87,14 @@ are `push` on `main` and a weekly `schedule`, which is the whole supported trigg
 pinned to a full commit SHA with the tag in a trailing comment: Scorecard's own Pinned-Dependencies check
 reads this file. `publish_results: true` mints the public badge and the `api.scorecard.dev` entry through
 OIDC. *(Superseded 2026-11-28 by [ADR-061](./ADR-061-every-workflow-job-runs-on-the-organisations-self-hosted-runners.md): the job runs on self-hosted runners, publishing is off, and `id-token: write`
-and the badge are gone.)*
+and the badge are gone.)* *(2026-12-03: [ADR-062](./ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md) restores publishing, `id-token: write` and the badge, with the job on `ubuntu-latest`.)*
 
 **2. The score is floored in `pre-push`, in all sixteen repositories.** The floor lives in a committed
 `.scorecard-floor`: one `aggregate=` line and one `Name=value` line per check. Per-check lines and not
 just the aggregate, because a repository can hold its aggregate while Branch-Protection silently falls to
 0 — some other check having risen by as much. The gate runs the pinned image
-`ghcr.io/ossf/scorecard:v5.5.0@sha256:3f24714e9366917adb7a05635382c97dfecb14b21eaef3dfa2ea48c8e23e0795`,
+`ghcr.io/ossf/scorecard:v5.5.0@sha256:3f24714e9366917adb7a05635382c97dfecb14b21eaef3dfa2ea48c8e23e0795`
+*(2026-12-03: [ADR-062](./ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md) moves the pin to v5.7.0, `sha256:70b14bcf41b0a1dda48742257a95bf284f81a6dca866e5c96e3f533bb102666f`; no floor number changed.)*,
 parses the JSON itself, and never consults the exit status for a verdict. Its own comparison exits 3 for
 *below the floor* so that a crash in the comparison can never be reported as a finding in the repository.
 
