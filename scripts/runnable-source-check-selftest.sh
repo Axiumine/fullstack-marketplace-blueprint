@@ -18,6 +18,12 @@
 
 set -uo pipefail
 
+# ⚠️ A git hook run from a linked worktree exports GIT_DIR, and `git -C` does not override it: the
+# `init` and `add` below would then rewrite the real repository, its `core.bare` and its index. Drop
+# git's repository variables first, so every git call here finds the fixture.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+
 CHECK="$(cd "$(dirname "$0")" && pwd)/runnable-source-check.mjs"
 FIXTURES=$(mktemp -d) && trap 'rm -rf "$FIXTURES"' EXIT
 
