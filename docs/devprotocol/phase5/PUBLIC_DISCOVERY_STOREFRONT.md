@@ -177,7 +177,7 @@ Technical story: the security boundary that keeps a shared `proxy_cache` from le
 - `marketplace-user/src/routeOptions/account.tsx:59` sets `{ ssr: false as const, ... }` on every
   account route — grep confirms no `/account/*` route option omits it.
 - `marketplace-nginx/conf.d/30-cache.conf:32-35` bypasses cache on session-cookie presence via
-  `map $http_cookie $mkt_user_no_cache { default 0; "~*(^|;\s*)refresh_token(\.sig)?=" 1; }` — traces
+  `map $http_cookie $mkt_user_no_cache { default 0; "~*(^|;\s*)(__Host-)?refresh_token(\.sig)?=" 1; }` — traces
   NFR-SE09. `marketplace-nginx/test/run.sh` asserts the MISS → HIT → BYPASS sequence, so the mechanism is verified;
   nginx is installed on no host, so do not report this as "deployed." (The `$mkt_user_has_session` relay
   map this criterion used to quote no longer exists — one map feeds both `proxy_cache_bypass` and
