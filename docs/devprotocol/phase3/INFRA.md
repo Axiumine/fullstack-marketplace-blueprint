@@ -483,7 +483,10 @@ needs the MongoDB replica set, the provisioned `MONGO_TEST_*` users, the Redis A
 `marketplace-db-setup` checkout its migrations are replayed from — none of which exists on a runner.
 
 Every job of the `gates` and `codeql` workflows runs on the organisation's self-hosted runners since 2026-11-28
-([ADR-061](./adr/ADR-061-every-workflow-job-runs-on-the-organisations-self-hosted-runners.md)). The `scorecard` job alone runs on
+([ADR-061](./adr/ADR-061-every-workflow-job-runs-on-the-organisations-self-hosted-runners.md)). Since 2026-12-19 the `codeql` job of every
+repository, and this repository's `gates` job, run on the organisation's `app1` runner instead (`[app1, codeql]`, `[app1]`), and a pull request
+from a fork runs them on `ubuntu-latest`; the other sixteen `gates` jobs stay on the shared runners because they need Docker, and most of them the mutation
+gate. The `scorecard` job is the only one that always runs on
 `ubuntu-latest` and publishes to `api.scorecard.dev`, since 2026-12-03
 ([ADR-062](./adr/ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md)).
 
