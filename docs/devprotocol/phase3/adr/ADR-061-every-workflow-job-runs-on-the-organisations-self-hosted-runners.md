@@ -28,6 +28,10 @@ met by approval: a fork's pull request runs nothing until the owner has approved
 1. Every job declares `runs-on: [self-hosted, Linux, X64]`, which any of the organisation's runners satisfies. No GitHub-hosted label is used,
    and no runner, runner group or label is created for this platform.
    *(2026-12-03, [ADR-062](./ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md): except the Scorecard job, which runs on `ubuntu-latest`.)*
+   *(2026-12-19, routing, nothing superseded: every `codeql.yml` and this repository's `gates.yml` route to the organisation's `app1` runner —
+   `[app1, codeql]` and `[app1]` — for any event that is not a pull request from a fork, and a fork's pull request runs on `ubuntu-latest`. The
+   `gates.yml` of the other sixteen repositories keep `[self-hosted, Linux, X64]`: they need Docker, and fifteen of them the mutation gate, which
+   `app1` does not offer.)*
 2. Fork pull requests require approval for all external contributors (`all_external_contributors`, verified on all seventeen repositories on
    2026-11-28). The owner reads the whole diff, workflow files included, before approving.
 3. `scorecard.yml` sets `publish_results: false` and drops `id-token: write`, because `api.scorecard.dev` accepts results from GitHub-hosted
@@ -61,6 +65,7 @@ met by approval: a fork's pull request runs nothing until the owner has approved
 
 ## Compliance
 
-- No workflow names a GitHub-hosted label. *(2026-12-03: `scorecard.yml` excepted, ADR-062.)*
+- No workflow names a GitHub-hosted label. *(2026-12-03: `scorecard.yml` excepted, ADR-062. 2026-12-19: and the fork-pull-request branch of the
+  `runs-on` expression in `codeql.yml` and in this repository's `gates.yml`.)*
 - No workflow gains a `pull_request_target` or `workflow_run` trigger, or a dependency cache.
 - The fork approval setting stays `all_external_contributors`.
