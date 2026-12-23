@@ -91,9 +91,9 @@ What this amends:
   is below its floor: the PR-Agent reusable workflow is referenced by the tag `@v1`. The floor is not lowered.
 - The services replay the migrations of `marketplace-db-setup`'s default branch, so a change that needs a new migration lands there first.
 - With no runner labelled `dependabot-ci` online, a Dependabot pull request waits.
-- The integration suites of `marketplace-dev-authenticated-resource` and `marketplace-dev-admin-authenticated-resource` need `clamd` on the runner, at `/var/run/clamav/clamd.ctl`: the
-  server arms the scanner at boot with the socket path fixed in `@axiumine/koa-utils`, and no job provides it. A runner without it
-  fails their `gates`.
+- `marketplace-dev-authenticated-resource` and `marketplace-dev-admin-authenticated-resource` arm the virus scanner at boot, so their
+  `gates` job runs its own `clamd` in a container and names its socket in `CLAMD_SOCKET`, which the two services read. Without that variable
+  the socket is `/var/run/clamav/clamd.ctl`, as before. No runner needs a daemon of its own.
 
 ## Compliance
 
