@@ -14,6 +14,9 @@ that hang off it. Everything else in ADR-037 — the registry, the owner as the 
 token, no CI publish — is not merely untouched but is what this decision leans on.
 **Superseded by:** —
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** `pre-push` no longer gates a release of `marketplace-common`; `gates.yml` does, on the push to `main` and on the `v*` tag, and Qodana
+runs on that tag. Nothing holds the publish until that run is green.
+
 ---
 
 ## Context

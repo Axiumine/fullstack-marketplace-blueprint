@@ -266,7 +266,7 @@ echo '7. Every repo has its hooks armed, and the hook they point at can actually
 #
 # `core.hooksPath` is local git config. It is not tracked, it does not travel with a clone, and git
 # will never set it from tracked content — a repository that could arm its own hooks would execute a
-# stranger's script on `git clone`. So a fresh checkout of any of the seventeen starts with every gate
+# stranger's script on `git clone`. So a fresh checkout of any of the seventeen starts with every hook
 # off and nothing saying so (RISK_REGISTER R09), and the hook that would notice is the one that is
 # off. Fifteen repos heal on `yarn install` through `"postinstall"` (Yarn 4 never runs `"prepare"`, ADR-059); this workspace and
 # `marketplace-nginx` have no `package.json` and never will (ADR-060, ADR-030 option D), so for those

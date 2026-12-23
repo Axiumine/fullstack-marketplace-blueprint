@@ -44,7 +44,7 @@ updates:
     #       update-types: ['version-update:semver-major', 'version-update:semver-minor']
     #
     # ⚠️ The pinned semgrep, trivy and scorecard images live inside package.json scripts
-    # and .githooks/pre-push as shell strings. No Dependabot ecosystem can see a version
+    # and .github/workflows/gates.yml as shell strings. No Dependabot ecosystem can see a version
     # inside a shell string, so those stay a hand-bump — a known limit, not an oversight.
     directory: '/marketplace-docker-DBs'
     schedule:

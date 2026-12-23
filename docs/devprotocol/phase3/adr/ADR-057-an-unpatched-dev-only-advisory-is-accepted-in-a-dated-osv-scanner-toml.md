@@ -11,6 +11,9 @@ are this ADR's reading of the instruction, set out below so the owner can overru
 that names this ADR as the documented exception route; its ratchet is not touched.)
 **Superseded by:** —
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** the floor is held by the `scorecard-floor` job of `gates.yml`: an advisory turns that job red instead of refusing a push, and
+`SKIP_SCORECARD` no longer exists. The exception file and its expiry stand.
+
 ---
 
 ## Context

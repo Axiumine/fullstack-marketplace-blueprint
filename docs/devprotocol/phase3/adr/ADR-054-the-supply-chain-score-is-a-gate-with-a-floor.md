@@ -20,6 +20,9 @@ owner decision, because the licence was always GPL-3.0 and only the `LICENSE` fi
 [`ADR-058`](./ADR-058-indentation-is-two-spaces-not-tabs.md) supersede nothing here: each is a dated note in §Compliance, and the ratchet is
 untouched.
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** the floor moved from `pre-push` to the `scorecard-floor` job of `gates.yml`, which is not a required check. `SKIP_SCORECARD` no
+longer exists. The floor files and their ratchet stand.
+
 ---
 
 ## Context

@@ -43,8 +43,9 @@ the contents of template literals — keep what they had. Markdown code fences i
 under a narrower glob, test files, configs and yaml are never formatted at all and drift silently.
 Anything genuinely out of scope belongs in `.prettierignore`, not in a narrower glob.
 
-`lint:check` is the **first** gate of both `.githooks/pre-commit` and `.githooks/pre-push` in all
-thirteen, and `eslint.config.js`, `.prettierrc` and `.prettierignore` are all in the hooks'
+`lint:check` runs over the whole tree in the `gates` job of all thirteen (ADR-063). `pre-commit` runs
+eslint and `prettier --check` on the staged files only; `eslint.config.js`, `.prettierrc` and
+`.prettierignore` are all in its
 `RELEVANT_PATHS` — an edit to any of them changes the verdict for every file in the tree without
 appearing in any of them.
 
@@ -92,9 +93,9 @@ file outside `src/`, `test/` and the named vitest configs is read by nothing aga
   `.nvmrc` says `26.13.1`, and Node 24 is gone from the project (the owner's order of 2026-11-16, ADR-026).
   Keep the caret: semver reads `26.13` as `26.13.x` and bare `26.13.1` as that one release. ⚠️ **Yarn 4
   does not read `engines`**: `yarn install` and `yarn dev` run under any Node and say nothing. The field
-  is what each `pre-push` reads to select the pinned Node through nvm — it blocks with the `nvm install`
-  line when that version is missing — and CI takes the version from `.nvmrc`; that hook check is the
-  enforcement. When bumping Node, bump all fifteen in one sweep.
+  is what the hooks of the fourteen TypeScript packages read to select the pinned Node through nvm — they
+  block with the `nvm install` line when that version is missing — and CI takes the version from `.nvmrc`;
+  those two are the enforcement. When bumping Node, bump all fifteen in one sweep.
 - **`packageManager` is in all fifteen packages**, one identical `yarn@4.18.1+sha512.…` string. Keep
   it that way: it is what makes Corepack hand every repo the same yarn binary, and the eight that used
   to lack it — `marketplace-common` and the seven original backend services — were the ones where a

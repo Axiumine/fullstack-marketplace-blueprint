@@ -8,8 +8,8 @@
 # never set it for you on clone — that is a deliberate security property of git, not an oversight:
 # a repository that could arm its own hooks from tracked content would execute a stranger's script
 # on `git clone`. The consequence here is that every one of the seventeen repos starts a fresh
-# checkout with **every gate off and nothing saying so** — the secret guard, the coverage and
-# mutation thresholds, `nginx -t`, the whole apparatus (RISK_REGISTER R09).
+# checkout with **every hook off and nothing saying so** — the `main` guard, the secret guard, the
+# lint and type checks (RISK_REGISTER R09). The gates themselves run in CI (ADR-063).
 #
 # Fifteen of the seventeen heal themselves: they are npm packages, and their `"postinstall"` script
 # re-runs the `git config` line on a fresh or changed `yarn install`. Two cannot, because they have no

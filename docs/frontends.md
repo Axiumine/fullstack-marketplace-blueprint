@@ -49,7 +49,8 @@ editing that app.**
   sets `execArgv: ['--no-experimental-webstorage']` to turn it off; keep it there when a config is rewritten
   or a new vitest project is added. ADR-026 records the move to Node 26.
 - Gated at **100% coverage and 100% mutation score**, plus `yarn lint:check`, `tsc --noEmit` and
-  Qodana — all five in `.githooks/pre-push`, all but mutation in `.githooks/pre-commit`.
+  Qodana — the first four in the `gates` job of `gates.yml`, Qodana on a `v*` tag. The hooks run only the
+  type check and, at commit, lint on the staged files (ADR-063).
 
 ## marketplace-admin and marketplace-shopowner (SPA)
 
@@ -176,11 +177,10 @@ Its own [`CLAUDE.md`](../CLAUDE.md) carries the full trap list. The five that ma
 A dashboard app in a repo of its own, tracked here as a submodule (ADR-060; until then a directory of
 the parent workspace). Three things to know before editing it:
 
-- **Its gates are its own `.githooks/`.** `pre-commit` runs the secret guard, then `yarn typecheck`,
-  `yarn test:cov` and Qodana, the last three only when a non-`*.md` path is staged; `pre-push` runs
-  `semgrep:ci` → trivy → scorecard floor → `typecheck` → `test:cov` → `test:mutation` → Qodana
-  **unscoped**, because a push carries `--no-verify` commits and merge commits that `pre-commit` never
-  saw.
+- **Its gates are its own `gates.yml`** (ADR-063): `semgrep:ci` → trivy → `typecheck` → `test:cov` →
+  `test:mutation` on every pull request, push to `main` and `v*` tag, plus the `scorecard-floor` job and, on a
+  tag, `qodana`. Its hooks are light: `pre-commit` runs the branch and secret guards and, when a non-`*.md`
+  path is staged, `yarn typecheck`; `pre-push` runs `yarn typecheck`.
 - **No `lint` script** — it is not one of the thirteen eslint/prettier packages. `tsc` runs as the first
   half of its own `test:cov` (`yarn build && vitest run --coverage`), so a type error fails the coverage
   gate before a single test executes. **Read the first error in that output, not the last.** That build
@@ -189,10 +189,9 @@ the parent workspace). Three things to know before editing it:
 - **Its own Qodana Cloud project (`xPKXD`) and its own token.** Do not point it at another repo's token
    — the reports would land in that project and corrupt its baseline.
 
-⚠️ `marketplace-services-status/qodana.sh` must stay mode `100755`. At `100644` the invocation dies with
-`Permission denied` before reaching Qodana and reports as a scan failure pointing at a SARIF that was
-never created. Both of its hooks now test executability separately from existence and print the two
-fixing commands — `chmod +x` **and** `git update-index --chmod=+x`, since the mode is tracked.
+⚠️ `marketplace-services-status/qodana.sh` must stay mode `100755`. At `100644` a manual run dies with
+`Permission denied` before reaching Qodana. The mode is tracked, so fix it with `chmod +x` **and**
+`git update-index --chmod=+x`.
 
 ## Current suite sizes
 
@@ -205,7 +204,7 @@ fixing commands — `chmod +x` **and** `git update-index --chmod=+x`, since the 
 
 File and test counts are a `yarn test` run of 2026-08-30 for the three apps, and of 2026-08-25 for
 `marketplace-services-status`. ⚠️ **The mutant columns are older than that** —
-they are each app's last `pre-push` run, and `marketplace-admin`'s predates the nine files and 229 tests
-the admin active-user tables and retention work added (ADR-049). The gate is hook-only in all four repos — `pre-push` and,
-since ADR-055, `.github/workflows/gates.yml`, and a hand is neither — so the next push or pull request is
-what re-measures them; do not start a run to refresh this table.
+they are each app's last hook run before the gate moved to CI, and `marketplace-admin`'s predates the nine
+files and 229 tests the admin active-user tables and retention work added (ADR-049). The gate runs in
+`.github/workflows/gates.yml` alone, and a hand is not it, so the next pull request is what re-measures
+them; do not start a run to refresh this table.

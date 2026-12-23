@@ -11,6 +11,9 @@ from users that are not me for check what they will run on my runners"*, and of 
 **Superseded by:** [`ADR-062`](./ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md) in part, 2026-12-03: the Scorecard job (§Decision 1 for that job, §Decision 3, and
 the §Compliance rule against a GitHub-hosted label).
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** the jobs of a Dependabot pull request run on the self-hosted runners labelled `dependabot-ci`, never on the LAN runners, and
+PR-Agent skips them. Dependabot's own update jobs stay on GitHub.
+
 ---
 
 ## Context

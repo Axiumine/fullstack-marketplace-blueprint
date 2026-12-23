@@ -15,6 +15,9 @@ enforced by the package manager, which was its reason for choosing `engines` ove
 moved to `^26.13.1` the same day, by an order of the owner's that is a dated note in ADR-026 and not part of this supersession.
 **Superseded by:** —
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** Qodana no longer runs in either hook, and `pre-push` runs only the node check and `yarn typecheck`. The hook wiring and the
+`pre-commit` backstops stand.
+
 ---
 
 ## Context

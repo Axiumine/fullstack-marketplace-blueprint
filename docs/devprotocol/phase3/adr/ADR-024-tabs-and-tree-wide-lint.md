@@ -14,6 +14,9 @@ and the rule that eslint and prettier must not disagree about indentation stand.
 the print-config check on every new `files` block, and prettier and eslint agreeing on a single indentation. History: that the single indentation is a
 tab. The body below describes the tab era and is read as that: the thirteen repositories now indent with two spaces.
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** the hooks no longer lint the whole tree. `pre-commit` checks the staged files; `yarn lint:check` over the tree is a gate of
+`gates.yml`.
+
 ---
 
 ## Context

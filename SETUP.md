@@ -27,12 +27,12 @@ and three frontends.
 
 | Need | Version | Why |
 |---|---|---|
-| Node | **v26.13.1** exactly | pinned in `.nvmrc` and in every `package.json`'s `engines`. Yarn 4 does not enforce `engines`, so nothing stops `yarn install` under a different node: the git hooks check it at push, and `node -v` below is how you check it before |
+| Node | **v26.13.1** exactly | pinned in `.nvmrc` and in every `package.json`'s `engines`. Yarn 4 does not enforce `engines`, so nothing stops `yarn install` under a different node: the git hooks of the TypeScript packages check it when they run `yarn`, and `node -v` below is how you check it before |
 | nvm | any | the git hooks select the pinned node through it, and block with the `nvm install` line if it is missing |
 | yarn | **4.18.1**, through Corepack 0.36.0 | every `package.json` pins yarn in `packageManager`, and `corepack enable` (once per node install) makes `yarn` resolve to that binary instead of a global Yarn 1, which refuses the project. ⚠️ **Node 26 ships without Corepack**, so it is installed first: `npm install -g corepack@0.36.0 && corepack enable`. `npm` installs nothing else here |
-| Docker Engine | 24+ with Compose v2 | the database cluster, and the Qodana scan the commit gate runs |
+| Docker Engine | 24+ with Compose v2 | the database cluster, and a manual `./qodana.sh` scan |
 | `openssl` | any | mints the replica-set keyfile, the CSFLE master key and the cookie signing keys |
-| a Qodana Cloud token | — | **only if you intend to commit.** Qodana is a pre-commit gate in fifteen repos and blocks when the token is missing rather than skipping |
+| a Qodana Cloud token | — | **optional.** Only a manual `./qodana.sh` needs it, in `.env`. No hook runs Qodana: CI does, on a `v*` tag |
 
 ```bash
 nvm install 26.13.1 && nvm use 26.13.1
@@ -110,7 +110,7 @@ has never been initialised, and switches only one that is *already* detached. A 
 feature branch mid-task is left exactly where it is — running `bootstrap.sh` never costs you work.
 
 None of those `git config` lines can be committed — local config is per-worktree — so they survive exactly
-as long as the checkout does. Without them the parent runs no gate at all and says nothing about it, and
+as long as the checkout does. Without them the parent runs no hook at all and says nothing about it, and
 neither does `marketplace-nginx`. The other fifteen repos re-arm themselves from `package.json`'s
 `postinstall` script on a fresh or changed `yarn install` — Yarn 4 never runs `prepare`, and an unchanged
 install runs nothing, so `bootstrap.sh` is the dependable way and the install is not; those two have no
@@ -753,12 +753,12 @@ login path reads it, and the integration suite asserts that. It is not a lockout
 
 With the `MONGO_TEST_*` block filled in, `yarn test` and `yarn test:cov` work in every repo.
 
-⚠️ **A reachable MongoDB is a prerequisite for *committing*, not only for testing** — coverage is a
-pre-commit gate in fifteen repos. Everything is at 100% on all four coverage metrics and mutation score
+⚠️ **A reachable MongoDB is a prerequisite for testing, not for committing or pushing** — no hook runs a
+suite; CI brings its own datastores. Everything is at 100% on all four coverage metrics and mutation score
 100. A failing threshold means a missing test, never a threshold to lower.
 
-Which gate runs when: [`README.md`](./README.md) §Test quality gates. Bypasses exist (`SKIP_QODANA=1`, `--no-verify`)
-and are gate removals — use them only when you have decided to.
+Which gate runs when: [`README.md`](./README.md) §Test quality gates. The hook bypasses (`SKIP_MAIN_GUARD=1`,
+`--no-verify`) lift a local check, not the CI gates — use them only when you have decided to.
 
 ---
 

@@ -7,6 +7,9 @@
 **Supersedes:** —
 **Superseded by:** —
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** the 100% coverage and 100 mutation score thresholds stand and are enforced by the `gates` job of `gates.yml`, in full in every
+package. No git hook runs a test suite, coverage or mutation.
+
 ---
 
 ## Context

@@ -124,9 +124,9 @@ nothing, so `./scripts/bootstrap.sh` is the dependable way.
 
 `marketplace-nginx` was the sixteenth to get one, later the same day: it holds no `package.json`, so it
 has no lint, coverage, mutation or Qodana gate to hang the guard off, and for a few hours it carried
-`pre-push` alone — a hook that runs the edge test suite and never inspects a diff. That made it the one
-repo where a staged credential was caught by nothing. Its `pre-commit` is now the secret guard and
-nothing else.
+only a `pre-push` running the edge test suite, which never inspects a diff. That made it the one repo where
+a staged credential was caught by nothing. Its `pre-commit` is now the secret guard and nothing else, and
+the suite runs in CI (ADR-063).
 
 ⚠️ This parent workspace has no `package.json`, so nothing runs a `postinstall` here. The hook file is tracked
 and travels with the clone, but after cloning the parent you must arm it once by hand:
@@ -138,23 +138,21 @@ git config core.hooksPath .githooks
 Once `hooksPath` is set, `.git/hooks/pre-commit` never runs, so the old untracked copy was deleted in
 every repo rather than left to drift out of sync with the tracked one. Each repo holds exactly one copy.
 
-⚠️ **They are not all byte-identical, and a fix has to be applied to each variant.** Measured
-2026-08-09, restated for ADR-060 — seven variants, because the tail of the hook differs by what a repo can actually run:
+⚠️ **They are not all byte-identical, and a fix has to be applied to each variant.** The tail of the hook
+differs by what a repo can check (ADR-063):
 
-|Variant|Repos|Why it differs|
+|Variant|Repos|Tail after the guards|
 |---|---|---|
-|backend|the 9 `marketplace-dev-*` services|lint → coverage → Qodana|
-|frontend|`marketplace-admin`, `-shopowner`, `-user`|adds `yarn typecheck` between lint and coverage|
-|`marketplace-common`|1|its own lint/coverage chain|
-|`marketplace-db-setup`|1|no lint — no `eslint.config.js` on that repo (`README.md`)|
-|parent workspace|this directory|no commit tail: no package; pre-push runs script self-tests and the Scorecard floor|
-|`marketplace-services-status`|1|types → coverage → Qodana, no lint|
+|backend, frontend, `marketplace-common`|the 9 `marketplace-dev-*` services, the 3 apps, 1 library|`yarn.lock` registry check, then eslint and prettier on the staged files, then `yarn typecheck`|
+|`marketplace-services-status`|1|`yarn.lock` registry check, then `yarn typecheck`; it has no lint|
+|`marketplace-db-setup`|1|`yarn.lock` registry check only — no `eslint.config.js`, no TypeScript (`README.md`)|
+|parent workspace|this directory|no tail: no package|
 |`marketplace-nginx`|1|**no tail at all** — no `package.json`, so the guard runs and the hook exits|
 
 The secret-guard body — check 0 and the two staged-secret scans, from `set -uo pipefail` to the end of
 the abort block — **is** byte-identical across the sixteen repos that carry the full version, and must
 stay that way: change one, copy that body to the other fifteen. The header comment above it is not
-identical, because it lists the gates each variant goes on to run.
+identical, because it describes what each variant goes on to run.
 
 ⚠️ **`marketplace-nginx` is the exception, deliberately and in writing.** It tracks nginx configuration
 and a shell harness — no `package.json`, no env file, no JavaScript — so the npm, `.npmrc`, `KEYGRIP_*`

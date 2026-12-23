@@ -7,6 +7,8 @@
 **Supersedes:** —
 **Superseded by:** —
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** `marketplace-nginx` has no `pre-push` hook any more: `test/run.sh` runs in its `gates` job. The `pre-commit` secret guard stands.
+
 ---
 
 ## Context
