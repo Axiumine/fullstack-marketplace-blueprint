@@ -162,7 +162,7 @@ semgrep, trivy, a test suite, coverage, mutation, the Scorecard floor or Qodana.
 the branch guard alone; `--no-verify` lifts a whole hook.
 
 Every gate is in `.github/workflows/gates.yml`, on every pull request and every push to `main`, and in the
-package repositories on every `v*` tag too. `main` requires the `gates` check in all seventeen repos
+package repositories on every `v*` tag too (on a tag without the mutation run and the contract test). `main` requires the `gates` check in all seventeen repos
 (ADR-055). What runs there, per repo class:
 
 |Repo class|`gates` job|

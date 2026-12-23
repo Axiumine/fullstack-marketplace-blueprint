@@ -84,7 +84,7 @@ the `branch = main` entries are recorded for.
   `marketplace-db-setup` and `marketplace-nginx` carry a `pre-commit` only. The branch guard and the secret
   guard run in **all seventeen**; see *Git hooks* below for the rest. **The gates run in CI: `gates.yml`** runs
   semgrep, trivy, `lint:check`, `typecheck`, `test:cov`, `test:mutation` and `test:contract` where declared, on
-  every pull request, every push to `main` and, in the package repos, every `v*` tag
+  every pull request, every push to `main` and, in the package repos, every `v*` tag (mutation and contract test not on a tag)
   (`marketplace-services-status` has no lint step, `marketplace-nginx` runs `test/run.sh`, and this parent's
   runs its self-tests, ADR-060). `main` requires the `gates` check in all seventeen repos (ADR-055). Beside it,
   the `scorecard-floor` job reports the floor without blocking, the `qodana` job scans a `v*` tag, and

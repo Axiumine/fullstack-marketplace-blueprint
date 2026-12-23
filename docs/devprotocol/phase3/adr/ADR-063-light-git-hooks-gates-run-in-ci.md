@@ -41,7 +41,7 @@ dependency executed on persistent hosts on the owner's LAN.
      contract test, `test/run.sh`, the cross-repo self-tests or Qodana. `SKIP_SEMGREP`, `SKIP_TRIVY`, `SKIP_SCORECARD` and `SKIP_QODANA` no
      longer exist. `SKIP_MAIN_GUARD` stays.
 2. **The `gates` job is where the gates run**, on every pull request, every push to `main` and, in the package repositories, every `v*` tag:
-   semgrep, trivy, `lint:check`, `typecheck`, `test:cov` at 100, `test:mutation` in full in every package, and `test:contract` where declared.
+   semgrep, trivy, `lint:check`, `typecheck`, `test:cov` at 100, `test:mutation` in full in every package, and `test:contract` where declared. On a tag `test:mutation` and `test:contract` do not run: the commit was gated on `main`.
    `marketplace-nginx` runs `test/run.sh`, this workspace `scripts/*-selftest.sh`, `marketplace-services-status` has no lint step. It remains
    the required check on `main`.
 3. **CI brings its own datastores.** `.github/tools/ci-datastores.sh` starts throwaway containers: a MongoDB replica set with the
@@ -91,6 +91,9 @@ What this amends:
   is below its floor: the PR-Agent reusable workflow is referenced by the tag `@v1`. The floor is not lowered.
 - The services replay the migrations of `marketplace-db-setup`'s default branch, so a change that needs a new migration lands there first.
 - With no runner labelled `dependabot-ci` online, a Dependabot pull request waits.
+- The integration suites of the two `*-authenticated-resource` services need `clamd` on the runner, at `/var/run/clamav/clamd.ctl`: the
+  server arms the scanner at boot with the socket path fixed in `@axiumine/koa-utils`, and no job provides it. A runner without it
+  fails their `gates`.
 
 ## Compliance
 
