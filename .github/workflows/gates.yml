@@ -57,7 +57,8 @@ jobs:
   scorecard-floor:
     name: scorecard-floor
     if: github.ref_type != 'tag'
-    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["app1"]') }}
+    # Not on app1 like the job above: the scan runs in a container, and those runners have no Docker.
+    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
     timeout-minutes: 15
     permissions: read-all
     steps:
