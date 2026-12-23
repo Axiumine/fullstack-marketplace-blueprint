@@ -55,6 +55,7 @@ jobs:
   # The floor of .scorecard-floor (ADR-054). It was a pre-push gate. It scores the repository as GitHub holds it, not the diff of
   # a pull request. Not a required check: a red run reports a floor that fell.
   scorecard-floor:
+    needs: gates
     name: scorecard-floor
     if: github.ref_type != 'tag'
     # Not on app1 like the job above: the scan runs in a container, and those runners have no Docker.
