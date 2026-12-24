@@ -483,9 +483,10 @@ needs the MongoDB replica set, the provisioned `MONGO_TEST_*` users, the Redis A
 `marketplace-db-setup` checkout its migrations are replayed from — none of which exists on a runner.
 
 Every job of the `gates` and `codeql` workflows runs on the organisation's self-hosted runners since 2026-11-28
-([ADR-061](./adr/ADR-061-every-workflow-job-runs-on-the-organisations-self-hosted-runners.md)). Since 2026-12-24 every job, the `codeql` jobs and this repository's `gates`
-job included, asks for `[self-hosted, Linux, X64]` again: the `app1` and `codeql` labels, used from 2026-12-19, are on no runner any more. A
-pull request from a fork runs those jobs on `ubuntu-latest`, and a Dependabot pull request on `dependabot-ci`. The `scorecard` job is the only one that always runs on
+([ADR-061](./adr/ADR-061-every-workflow-job-runs-on-the-organisations-self-hosted-runners.md)). Since 2026-12-24 the `codeql` job of every
+repository asks for the runners labelled `codeql`, and this repository's `gates` job for `[self-hosted, Linux, X64]` again: the `app1` label, used
+from 2026-12-19, is on no runner any more. A pull request from a fork still runs on `ubuntu-latest` where it did, and a Dependabot pull request
+on `dependabot-ci`. The `scorecard` job is the only one that always runs on
 `ubuntu-latest` and publishes to `api.scorecard.dev`, since 2026-12-03
 ([ADR-062](./adr/ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md)).
 
