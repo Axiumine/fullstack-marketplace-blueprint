@@ -35,6 +35,8 @@ met by approval: a fork's pull request runs nothing until the owner has approved
    `[app1, codeql]` and `[app1]` — for any event that is not a pull request from a fork, and a fork's pull request runs on `ubuntu-latest`. The
    `gates.yml` of the other sixteen repositories keep `[self-hosted, Linux, X64]`: they need Docker, and fifteen of them the mutation gate, which
    `app1` does not offer.)*
+   *(2026-12-24, routing, nothing superseded: the `app1` and `codeql` labels are on no runner any more, so every job the note above moved asks
+   for `[self-hosted, Linux, X64]` again. The fork route to `ubuntu-latest` stays.)*
 2. Fork pull requests require approval for all external contributors (`all_external_contributors`, verified on all seventeen repositories on
    2026-11-28). The owner reads the whole diff, workflow files included, before approving.
 3. `scorecard.yml` sets `publish_results: false` and drops `id-token: write`, because `api.scorecard.dev` accepts results from GitHub-hosted

@@ -26,11 +26,10 @@ permissions:
 jobs:
   gates:
     name: gates
-    # The organisation's `app1` runner (label `app1`) for this repository's own events.
-    # A pull request from a fork runs on a GitHub-hosted runner, so fork code never reaches it.
-    # Replaces the [self-hosted, Linux, X64] list of ADR-061.
+    # The organisation's own self-hosted runners for this repository's own events (ADR-061).
+    # A pull request from a fork runs on a GitHub-hosted runner, so fork code never reaches them.
     # Dependabot pull requests run on the CI runners outside the LAN (label dependabot-ci).
-    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["app1"]') }}
+    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
     timeout-minutes: 15
     steps:
       - name: Checkout code
@@ -58,7 +57,6 @@ jobs:
     needs: gates
     name: scorecard-floor
     if: github.ref_type != 'tag'
-    # Not on app1 like the job above: the scan runs in a container, and those runners have no Docker.
     runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
     timeout-minutes: 15
     permissions: read-all

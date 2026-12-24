@@ -2,10 +2,13 @@
 # Marketplace
 
 **Status:** baselined
-**Version:** 1.47
+**Version:** 1.48
 **Date:** 2026-12-23
 **Author:** adr-agent
 **Changelog:**
+v1.48 - 2026-12-24: **ADR-061 gains a dated note, nothing superseded: the `app1` and `codeql` labels are on no runner, so the jobs routed to them on 2026-12-19
+ask for `[self-hosted, Linux, X64]` again.** The fork route and the `dependabot-ci` route stay; no gate and no threshold changes.
+
 v1.47 - 2026-12-23: **[ADR-063](./ADR-063-light-git-hooks-gates-run-in-ci.md) added, `accepted`: the git hooks run only light checks and the gates run in CI.** CI brings its own datastores,
 the Scorecard floor is a job, Qodana runs on `v*` tags, and a Dependabot pull request runs on the `dependabot-ci` runners. It supersedes no ADR whole and amends fourteen, each of which
 gains a dated note. One row in §2 added, fourteen re-worded, one name in §3's **Build and quality gates** line. No threshold and no floor number changes.
@@ -540,7 +543,7 @@ required in this repo's ADRs — there is no `agents.config.yaml`, so `complianc
 | ADR-058 | Indentation is two spaces, and the tabs clause of ADR-024 is withdrawn | accepted | 2026-10-17 | ADR-024, in part | — | Build and quality gates |
 | ADR-059 | The package manager is Yarn 4.18.1 with the `node-modules` linker, and `.yarnrc.yml` is committed and refused by content | accepted, amended 2026-12-23 (ADR-063) | 2026-11-16 | ADR-017 and ADR-026, each in part | — | Build and quality gates |
 | ADR-060 | `marketplace-services-status` is a repo of its own, tracked as the sixteenth submodule | accepted, amended 2026-12-23 (ADR-063) | 2026-11-25 | ADR-025 | — | Build and quality gates |
-| ADR-061 | Every workflow job runs on the organisation's self-hosted runners | accepted, **superseded in part 2026-12-03** — the Scorecard job (ADR-062); dated note 2026-12-19, routing of `codeql` and this repository's `gates` to the `app1` runner, amended 2026-12-23 (ADR-063) | 2026-11-28 | ADR-054 and ADR-055, each in part | ADR-062, in part | Build and quality gates |
+| ADR-061 | Every workflow job runs on the organisation's self-hosted runners | accepted, **superseded in part 2026-12-03** — the Scorecard job (ADR-062); dated note 2026-12-19, routing of `codeql` and this repository's `gates` to the `app1` runner, amended 2026-12-23 (ADR-063); dated note 2026-12-24, those jobs back on `[self-hosted, Linux, X64]` | 2026-11-28 | ADR-054 and ADR-055, each in part | ADR-062, in part | Build and quality gates |
 | ADR-062 | The Scorecard job runs on a GitHub-hosted runner, so the score is published again | accepted, amended 2026-12-23 (ADR-063) | 2026-12-03 | ADR-061, in part | — | Build and quality gates |
 | ADR-063 | The git hooks run only light checks, and the gates run in CI | accepted | 2026-12-23 | — (amends ADR-016, 017, 024, 025, 026, 030, 047, 054, 055, 057, 059, 060, 061, 062) | — | Build and quality gates |
 
