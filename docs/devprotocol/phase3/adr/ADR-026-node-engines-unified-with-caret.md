@@ -24,6 +24,9 @@ consequences are recorded where they live. Node 25 and later no longer bundle Co
 `engines.node` as the place the hooks read the required Node from. History: that yarn enforces it. The body below describes the Yarn 1 era and Node 24, and is
 read as that.
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** the `pre-push` node check remains in the fourteen TypeScript packages only; `marketplace-db-setup` has no `pre-push` hook. The
+`engines.node` pin stands.
+
 ---
 
 ## Context

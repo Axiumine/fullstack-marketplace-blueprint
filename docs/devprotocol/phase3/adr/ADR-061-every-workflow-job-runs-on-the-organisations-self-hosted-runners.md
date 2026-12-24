@@ -11,6 +11,9 @@ from users that are not me for check what they will run on my runners"*, and of 
 **Superseded by:** [`ADR-062`](./ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md) in part, 2026-12-03: the Scorecard job (§Decision 1 for that job, §Decision 3, and
 the §Compliance rule against a GitHub-hosted label).
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** the jobs of a Dependabot pull request run on the self-hosted runners labelled `dependabot-ci`, never on the LAN runners, and
+PR-Agent skips them. Dependabot's own update jobs stay on GitHub.
+
 ---
 
 ## Context
@@ -32,6 +35,8 @@ met by approval: a fork's pull request runs nothing until the owner has approved
    `[app1, codeql]` and `[app1]` — for any event that is not a pull request from a fork, and a fork's pull request runs on `ubuntu-latest`. The
    `gates.yml` of the other sixteen repositories keep `[self-hosted, Linux, X64]`: they need Docker, and fifteen of them the mutation gate, which
    `app1` does not offer.)*
+   *(2026-12-24, routing: the `app1` label is on no runner any more, so this repository's `gates` job asks for `[self-hosted, Linux, X64]` again,
+   and every `codeql.yml` of the seventeen asks for the label `codeql` alone (owner). The fork route to `ubuntu-latest` stays.)*
 2. Fork pull requests require approval for all external contributors (`all_external_contributors`, verified on all seventeen repositories on
    2026-11-28). The owner reads the whole diff, workflow files included, before approving.
 3. `scorecard.yml` sets `publish_results: false` and drops `id-token: write`, because `api.scorecard.dev` accepts results from GitHub-hosted

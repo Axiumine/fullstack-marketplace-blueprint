@@ -14,6 +14,9 @@ changed install, not on an unchanged one. `marketplace-common` keeps `prepare`, 
 `marketplace-nginx` arm it by hand, and Qodana runs in both hooks. History: that a `prepare` script re-arms it on every `yarn install`. The body below
 describes the Yarn 1 era and is read as that.
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** the hooks run light checks only (branch guard, env shape, secret scan, and in the TypeScript packages the type check, with lint on
+the staged files at commit). No gate chain and no Qodana runs in a hook; Qodana runs in CI on a `v*` tag. `core.hooksPath` and the executable bit stand.
+
 ---
 
 ## Context

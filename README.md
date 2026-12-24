@@ -131,94 +131,83 @@ it. Mutation testing is what falsifies it: Stryker rewrites `src/` one small cha
 ### "Three times over" — the coverage layers
 
 The 100%-on-every-metric coverage rule is not written down once. It is written down in **three
-independent places**, each able to block on its own, so bypassing one still leaves two:
+independent places**, each able to fail on its own (Qodana only at a tag release):
 
 |Layer|Where|Blocks what|
 |---|---|---|
 |test run|`vitest.config.mts` → `test.coverage.thresholds`|`yarn test:cov` exits non-zero|
-|static scan|`qodana.yaml` → `failureConditions.testCoverageThresholds` (`total`/`fresh` = 100)|`./qodana.sh` fails the scan|
-|git hook|`.githooks/pre-push`|the push is refused|
+|static scan|`qodana.yaml` → `failureConditions.testCoverageThresholds` (`total`/`fresh` = 100)|the `qodana` job of a `v*` tag, or a manual `./qodana.sh`|
+|CI|`.github/workflows/gates.yml`, the `gates` job|the required check is red and `main` takes no merge|
 
 All three read the same run — vitest, v8 provider, `coverage.include` over `src/**/*.mts`,
 lcov into `coverage/lcov.info`. That `include` is load-bearing: without it the v8 provider
 reports only the files a test imported, so a source file no suite loads is absent from the
 report rather than listed at 0% and the 100% threshold passes straight over it
-([`RISK_REGISTER`](./docs/devprotocol/phase5/RISK_REGISTER.md) R07). Redundancy is the point:
-skip the hook and Qodana still fails; never run Qodana and the hook still fails.
+([`RISK_REGISTER`](./docs/devprotocol/phase5/RISK_REGISTER.md) R07).
 
-Verified present in all seven services on 2026-07-26: `thresholds` in every `vitest.config.mts`,
-`total: 100` / `fresh: 100` in every `qodana.yaml`, and an **executable** `.githooks/pre-push` in
-every repo. The executable bit matters — git skips a non-executable hook with only a hint, so the
-gate disappears silently; `marketplace-dev-public-authorization` shipped that way once.
+### The hooks are light, and the gates run in CI
 
-### Where the gates fire — push and commit, in all seventeen repos
+The git hooks stop only what is cheap to stop before it leaves the machine
+([`ADR-063`](./docs/devprotocol/phase3/adr/ADR-063-light-git-hooks-gates-run-in-ci.md)):
 
-All seventeen gate on **both**, but not with the same content. `marketplace-nginx` has no `package.json`,
-so there is no lint, coverage, mutation or Qodana step it could run: its `pre-push` runs `test/run.sh`
-— `nginx -t` plus the behavioural suite in a throwaway container — and blocks on any failed check, and
-its `pre-commit` is the secret guard below and nothing else (ADR-030). This workspace ships no package
-either: its `pre-commit` is that same secret guard, and its `pre-push` runs the `scripts/*-selftest.sh`
-self-tests and then the Scorecard floor (ADR-060).
+|Hook|Where|Checks|
+|---|---|---|
+|`pre-commit`|all seventeen repos|`main` branch guard, env-line shape, secret path and value scan; in the packages also the `yarn.lock` public-registry check|
+|`pre-commit`|the fourteen TypeScript packages|also, when a relevant path is staged, `yarn typecheck`; and eslint + `prettier --check` on the staged files, except in `marketplace-services-status`, which has no lint|
+|`pre-push`|the fourteen TypeScript packages|node version check, `yarn typecheck`|
+|`commit-msg`|all seventeen repos|message format|
 
-### The second layer — six of the eight gates, on GitHub, since 2026-09-20
+`marketplace-db-setup`, `marketplace-nginx` and this workspace have no `pre-push` hook. No hook runs
+semgrep, trivy, a test suite, coverage, mutation, the Scorecard floor or Qodana. `SKIP_MAIN_GUARD=1` lifts
+the branch guard alone; `--no-verify` lifts a whole hook.
 
-**The hooks are still the authoritative layer, and they are no longer the only one.**
-`.github/workflows/gates.yml` in all seventeen repos runs gates from the same scripts the hooks run, on
-every pull request and on every push to `main` — the parent's runs its self-tests (ADR-060) — and `main`
-requires the check (ADR-055) in all seventeen repos. It exists for the one
-path a local hook can never see: a merge performed on github.com, which is how a Dependabot pull request
-used to reach `main` having passed nothing at all.
+Every gate is in `.github/workflows/gates.yml`, on every pull request and every push to `main`, and in the
+package repositories on every `v*` tag too (on a tag without the mutation run and the contract test). `main` requires the `gates` check in all seventeen repos
+(ADR-055). What runs there, per repo class:
 
-What runs there, per repo class:
-
-|Repo class|Gates in CI|
+|Repo class|`gates` job|
 |---|---|
-|the thirteen linted sub-repo packages|semgrep → trivy → `lint:check` → `typecheck` → `test:cov` → `test:mutation`|
-|the nine services, out of those thirteen|the same, with `test:unit` in place of `test:cov`|
+|the thirteen linted sub-repo packages|semgrep → trivy → `lint:check` → `typecheck` → `test:cov` → `test:mutation` → `test:contract` where declared (`marketplace-common`)|
+|`marketplace-db-setup`|semgrep → trivy → `test:cov` → `test:mutation`; it declares no lint and no type check|
 |`marketplace-services-status`|semgrep → trivy → `typecheck` → `test:cov` → `test:mutation`|
 |this workspace|`scripts/*-selftest.sh`|
 |`marketplace-nginx`|`test/run.sh`|
 
-Three things it does **not** do, and a green check is not a substitute for any of them:
+Two more jobs sit beside it:
 
-- **Qodana** — needs a JetBrains Cloud token this workspace does not put in CI. Local hook only.
-- **the Scorecard floor** — has its own workflow, and grades the repository's state on GitHub rather than
-  a diff, so per-pull-request it would say nothing new.
-- **the integration project, and with it the coverage measurement, in the nine services** — those suites
-  need the MongoDB replica set with its `MONGO_TEST_*` users, the Redis ACL, and the sibling
-  `marketplace-db-setup` checkout whose migrations `globalSetup` replays. None of the three exists on a
-  runner. CI runs `yarn test:unit` instead — a differently-named gate, not a lowered threshold; the
-  coverage gate is untouched and still fires in `pre-push`, here, where the datastores are.
+- **`scorecard-floor`** — all seventeen repos, pull requests and pushes to `main`: Scorecard v5.7.0 held
+  against `.scorecard-floor`. **Not a required check.** It grades the repository's state on GitHub, not the
+  diff of a pull request.
+- **`qodana`** — the fifteen repos with a `qodana.yaml`, on a `v*` tag only, after `gates`. It reads
+  `QODANA_TOKEN` from the owner's Infisical (project `marketplace`, folder `/<repository name>`) with the
+  job's OIDC token. `./qodana.sh` still runs a manual local scan with a token in `.env`.
 
-`enforce_admins` stays **false**, so a direct `git push` to `main` from this machine runs the hooks and no
-server-side check — which is the arrangement the hooks were designed for, and the reason CI is a second
-layer rather than the layer.
+The suites that need real datastores get throwaway ones from `.github/tools/ci-datastores.sh`: a MongoDB
+replica set with the `MONGO_TEST_*` users, a three-master Redis cluster with an ACL user held to
+`marketplaceDev:itest:*`, and a clone of `marketplace-db-setup` for the migrations
+(`MARKETPLACE_DB_SETUP_DIR`). Coverage and mutation therefore run in full in every package.
 
-**Semgrep joined `pre-push` on 2026-08-13, in all fifteen projects that carry a ruleset, and it is
-push-only on purpose.** ⚠️ **In fourteen of the fifteen, as it turned out: `marketplace-db-setup`'s hook
-kept its five gates and called no semgrep step until 2026-09-20**, while this sentence read as though it
-did. The divergence surfaced only when ADR-055 put the same gates in CI and the repo's own `semgrep:ci`
-reported a finding on its first run — a ruleset nothing calls is not a gate, which is the very point the
-rest of this paragraph makes. Before that date it was in no hook at all — fifteen `semgrep/` directories, a
-`semgrep` and a `semgrep:ci` script in every `package.json`, and nothing that ever ran either: a
-ruleset is not a gate. It runs **first** of the gates in each hook, because at ~3 s it is cheaper than
-the rest by an order of magnitude, so a rule violation is reported in seconds rather than after a full
-coverage + mutation + Qodana run. Push is also the only place its verdict can be trusted: semgrep scans
-**files git already tracks**, so a new file is invisible to a "clean" scan until it is committed —
-which, at push time, everything being pushed is. It stays out of `pre-commit` for the same reason
-mutation does: it needs Docker and a pinned image, and a hook paid per commit is a hook that gets
-bypassed out of habit. Bypass for a Docker outage, never for a finding: `SKIP_SEMGREP=1 git push`.
+A Dependabot pull request runs all of its jobs on the self-hosted runners labelled `dependabot-ci`, never on
+a GitHub-hosted or a LAN runner, and PR-Agent skips it.
 
-**Trivy joined `pre-push` on 2026-08-13, in all fourteen repos that carried a `yarn.lock` — the fifteenth
-gated tree, `marketplace-services-status`, through the parent hook, being a directory here at the time; it
-has been a repo of its own, with its own hook, since ADR-060.** It is the answer to a question nothing on this
-platform was answering: semgrep and Qodana both read the code *written* here, and neither reports on the
+`enforce_admins` stays **false**, so a direct `git push` to `main` is not blocked by the check: the gates run
+on it after it has landed.
+
+**Semgrep runs first in the `gates` job, in all fifteen projects that carry a ruleset.** ⚠️ A ruleset is
+not a gate until something calls it: fifteen `semgrep/` directories once sat beside a `semgrep` and a
+`semgrep:ci` script in every `package.json` with nothing that ran either, and `marketplace-db-setup` kept a
+chain without the step after the other fourteen had gained it, until ADR-055 put the gates in CI. It runs
+first because at ~3 s it is cheaper than the rest by an order of magnitude. It scans **files git already
+tracks**, which in a CI checkout is everything.
+
+**Trivy runs second, over every repo with a `yarn.lock`.** It is the answer to a question nothing else on
+this platform was answering: semgrep and Qodana both read the code *written* here, and neither reports on the
 code *installed* here. Qodana looked like it did — `VulnerableLibrariesLocal` is armed in every
-`qodana.yaml` and runs on every commit and push — but that inspection is a ~0.03 s offline heuristic that
-queries no advisory feed and reports zero on every repo, while the class that does query one
-(`VulnerableLibrariesGlobalInspection`) ships in the same image and appears in no profile and in no scan
-log this workspace has ever produced. A check that cannot report is indistinguishable from a passing one,
-which is the same failure the fifteen unrun `semgrep/` directories were.
+`qodana.yaml` — but that inspection is a ~0.03 s offline heuristic that queries no advisory feed and reports
+zero on every repo, while the class that does query one (`VulnerableLibrariesGlobalInspection`) ships in the
+same image and appears in no profile and in no scan log this workspace has ever produced. A check that cannot
+report is indistinguishable from a passing one, which is the same failure the fifteen unrun `semgrep/`
+directories were.
 
 Not the package manager's own audit, and ⚠️ **the reason changed on 2026-08-27.** This paragraph said yarn 1 aborts the
 whole run over the unpublished `@axiumine/marketplace-common`. It does not any more — the package is
@@ -228,9 +217,7 @@ and gives it `--environment` for the same narrowing; that has not been re-measur
 `npm audit` wants a `package-lock.json` nothing here has. Trivy reads `yarn.lock` natively, in a pinned
 container, and **suppresses devDependencies by default** — which is the property that makes the gate
 keepable rather than the one everybody learns to bypass: an advisory in something only `yarn build` loads
-does not block a push. HIGH and CRITICAL only, matching `qodana.yaml`'s own critical 0 / high 0. It runs
-second, after semgrep and before everything slow, at well under a second once the vulnerability database
-is cached. Bypass for a Docker or network outage, never for a finding: `SKIP_TRIVY=1 git push`.
+does not block a merge. HIGH and CRITICAL only, matching `qodana.yaml`'s own critical 0 / high 0.
 
 ⚠️ **The threshold was not tuned to green the current tree, and the current tree is not green.**
 `marketplace-dev-public-resource` blocks on `axios@0.21.4` — ten HIGH advisories, R49 on the risk register
@@ -245,24 +232,17 @@ auth token, reset secret — are this platform's own and no general-purpose lint
 knows them. `marketplace-nginx` is the one gated repo with no ruleset and therefore no such step; it
 ships no code.
 
-`.githooks/pre-commit` runs the secret guard — which since 2026-08-09
-opens with **check 0**, the only check on the platform that reads the *working tree* rather than the
-staged index: it blocks when a repo's `.env`, `env` or `env.shared` holds a value broken across two physical
-lines — the failure that silently truncated all ten `KEYGRIP_KEY_*` values that day
-(`.claude/SECRETS.md` §3, R05b) — or, since 2026-09-01, an unquoted value holding whitespace or a `#`,
-which dotenv and direnv do not read the same way (R05), or a tail that reads as its own `KEY=VALUE`
-line — `kJ3xQ==` is one, and base64 padding makes them — then `yarn lint:check`, then `yarn typecheck`,
-then `yarn test:cov`, then a full Qodana scan through
-`./qodana.sh` (~1 min), and only when the staged paths can move a verdict — a docs-only commit skips all
-of it. Two gates stay push-only: mutation, far too slow to pay for per commit, and semgrep, which is
-fast but needs Docker and is only trustworthy over committed files (see above).
+The secret guard of `pre-commit` opens with **check 0**, the only check on the platform that reads the
+*working tree* rather than the staged index: it blocks when a repo's `.env`, `env` or `env.shared` holds a
+value broken across two physical lines — the failure that silently truncated all ten `KEYGRIP_KEY_*` values
+on 2026-08-09 (`.claude/SECRETS.md` §3, R05b) — or an unquoted value holding whitespace or a `#`, which
+dotenv and direnv do not read the same way (R05), or a tail that reads as its own `KEY=VALUE` line —
+`kJ3xQ==` is one, and base64 padding makes them.
 
-`marketplace-db-setup` runs a shorter chain, and the one omission left is a decision rather than a gap.
-Its `pre-commit` is the secret guard, `yarn test:cov` and Qodana; its `pre-push` is
-trivy → scorecard floor → `test:cov` → `test:mutation` → Qodana. **No lint and no type gate**, because it is the one repo on the
-platform with no `eslint.config.js`, no `.prettierrc` and no TypeScript at all — its content is applied migrations, which are immutable, so a
-formatter that rewrites them is the wrong tool. Qodana still *inspects* those files, which is the part
-worth having.
+`marketplace-db-setup` runs a shorter chain, and the omission is a decision rather than a gap. **No lint and
+no type gate**, because it is the one repo on the platform with no `eslint.config.js`, no `.prettierrc` and no
+TypeScript at all — its content is applied migrations, which are immutable, so a formatter that rewrites them
+is the wrong tool. Qodana still *inspects* those files, which is the part worth having.
 
 ⚠️ **A coverage or mutation gate over migrations only means something because the suite is not only the
 replay.** An end-to-end `up()`/`down()` against a real database, on its own, measures whether every
@@ -273,25 +253,24 @@ noise. Five suites is what makes the number real: `test/mongoUrl.test.mjs` and
 `test/migrationCalls.test.mjs` freezes the ordered driver-call log of every migration in both directions
 — that last one is what makes mutation testing worth anything here, because it is the only suite that can
 tell two migrations apart when they leave the same database behind. 100% on all four coverage metrics and
-**mutation score 100 over 788 mutants**. The replay suite is push-only in spirit — it needs the database
-up — but it is what `test:cov` runs, so `pre-commit` needs Mongo reachable too.
+**mutation score 100 over 788 mutants**. The replay suite needs a database up: CI starts one, and a local
+`yarn test:cov` needs Mongo reachable too.
 
 **`marketplace-services-status` gates itself, since ADR-060.** Until then it was a directory of this
 workspace, and until 2026-08-07 it carried a `qodana.yaml`, a `stryker.config.mjs` and a 100% coverage
 threshold with **nothing that ran any of them**. Three configs, zero enforcement, and the appearance of a
-gated project. ADR-025 wired this workspace's hooks to it, and ADR-060 moved those gates, none dropped,
-into the repo's own `.githooks/`:
+gated project. ADR-025 wired this workspace's hooks to it, ADR-060 moved those gates into the repo, and
+ADR-063 moved the slow ones to its `gates.yml`:
 
-|Hook|Gates|Scope|
+|Where|Gates|Scope|
 |---|---|---|
-|`.githooks/pre-commit`|secret guard, then `yarn typecheck`, then `yarn test:cov`, then Qodana|the last three only when a non-`.md` path is staged|
-|`.githooks/pre-push`|`yarn semgrep:ci` → trivy → scorecard floor → `yarn typecheck` → `yarn test:cov` → `yarn test:mutation` → Qodana|**unscoped** — every push, whatever it touches|
+|`.githooks/pre-commit`|secret guard, then `yarn typecheck`|the type check only when a non-`.md` path is staged|
+|`.githooks/pre-push`|`yarn typecheck`|every push|
+|`.github/workflows/gates.yml`|`yarn semgrep:ci` → trivy → `typecheck` → `test:cov` → `test:mutation`|every pull request, push to `main` and `v*` tag|
 
-The asymmetry is on purpose. `pre-commit` is per-commit and can be skipped with `--no-verify`, and a merge
-commit never fires it at all, so scoping it by path is safe only because `pre-push` re-runs everything with
-no filter on the way out. Note the missing gate: **no lint**, for the same reason as `marketplace-db-setup`
-— `marketplace-services-status` has no `lint` script. The type check is its own step: `yarn typecheck`
-reads `test/` as well as `src/`, while the `yarn build` inside `test:cov` compiles `src/` alone.
+Note the missing gate: **no lint**, for the same reason as `marketplace-db-setup` —
+`marketplace-services-status` has no `lint` script. The type check is its own step: `yarn typecheck` reads
+`test/` as well as `src/`, while the `yarn build` inside `test:cov` compiles `src/` alone.
 
 First live run of the mutation gate: **1102 killed / 1 timeout / 0 survived, score 100.00 in 52 s**
 (`config.ts` 305 mutants, `server.ts` 434, `systemd.ts` 199, `monitor.ts` 148, `probe.ts` 16). Reaching it
@@ -299,19 +278,15 @@ meant deleting eight guards no input could reach — a `typeof value === 'string
 `.toLowerCase()` the WHATWG URL parser had already applied — which is the same "delete the dead code"
 verdict `marketplace-db-setup` reached, one repo over.
 
-⚠️ **The status app's Qodana step has a Cloud project of its own.** It uploads to `MP Service Status`
-(`xPKXD`) — the scan artefact under `marketplace-services-status/.qodana/results/` is the proof it got there. It **no
-longer blocks**: this paragraph said it did, because that project did not exist when it was written, and
-`SKIP_QODANA=1` went from a standing workaround back to the one-shot bypass it is described as below. The
-hook still fails closed if the token goes missing — it prints the fixing command and exits 1, by design.
-⚠️ The repo carries no `.scorecard-floor` until it is on GitHub and has been measured, and its `pre-push`
-blocks without one.
+⚠️ **The status app has a Qodana Cloud project of its own.** It uploads to `MP Service Status` (`xPKXD`). Its
+token is the one in the Infisical folder named after the repository; a manual `./qodana.sh` reads it from
+`.env` and fails closed when it is missing.
 
 **This workspace ships no package.** It has no `package.json`, so no `"postinstall"` script re-runs
 `git config core.hooksPath .githooks` here — the fifteen sub-repos that are packages restore that setting
 on a fresh or changed `yarn install` (Yarn 4 never runs `prepare`, and an unchanged install runs nothing).
 After a fresh clone of this directory, run `./scripts/bootstrap.sh` — it arms all seventeen repos and is
-safe to re-run — or this workspace's secret guard, self-tests and Scorecard floor are simply off.
+safe to re-run — or this workspace's branch guard and secret guard are simply off.
 `./scripts/audit-check.sh` §7 is how you find out which repos are in that state, and it has to be a check
 rather than a gate: in an unarmed repo, the hook that would complain is the one that is off.
 
@@ -319,21 +294,15 @@ Lint went in last, and its absence had already cost something. `lint` and `lint:
 linted repos and no hook called either, so eslint and prettier were the only tools here whose verdict
 nothing enforced — while `eslint.config.js`, `.prettierrc` and `.prettierignore` were also missing from the
 backend `RELEVANT_PATHS`, so a commit touching only them skipped every other gate too. Both holes are
-closed: `yarn lint:check` is the first gate of both hooks in all nine, and the three configs are in the
-filter. It is the cheapest gate and the only one that can fail on a file the others are perfectly happy
-with — the next `yarn lint` rewrites it regardless.
+closed: `gates.yml` runs `yarn lint:check` over the whole tree, `pre-commit` checks the staged files, and the
+three configs are in the filter. It is the cheapest gate and the only one that can fail on a file the others
+are perfectly happy with — the next `yarn lint` rewrites it regardless.
 
-Qodana deliberately runs in **both** hooks. `git merge --no-ff` never fires `pre-commit` — git runs that
-hook for `git commit` only — so in the branch → commit → merge → push flow the merge commit, the one
-revision that actually reaches `origin`, is the single commit no pre-commit scan ever sees, and two
-individually clean branches can merge into a tree that is not. And Qodana Cloud files every report under
-the branch it was produced on (the CLI has no `--branch` flag, it reads git HEAD), while pre-commit always
-runs on the feature branch *before* the commit exists — so a repo gated only there never produces a
-`main`-tagged report and the "new problems" baseline has nothing stable to compare against. Every repo
-that gates coverage passes `SKIP_TESTS=1` in both scans, reusing the `coverage/lcov.info` the preceding
-gate just wrote — `marketplace-db-setup` included, since its `qodana.yaml` grew
-`testCoverageThresholds` and there is now a report to reuse. `SKIP_QODANA=1` bypasses the scan alone;
-the coverage and mutation gates still run.
+**Qodana runs once per release, in CI, on a `v*` tag** (ADR-063). The job checks out with full history,
+takes the `coverage/lcov.info` the `gates` job uploaded and passes it as `--coverage-dir`, so no suite runs
+in the job that holds the token. ⚠️ A repository that pushes no tag is never scanned, and the job is not yet
+proven: no tag has been pushed since it landed. A finding surfaces after the tag exists, and a tag never
+moves, so the fix ships as the next version.
 
 Two details that make the difference between a gate and the appearance of one:
 
@@ -344,9 +313,9 @@ Two details that make the difference between a gate and the appearance of one:
   and 255 once the two keys were added. `critical: 0` / `high: 0` is now in every `qodana.yaml`,
   `marketplace-db-setup`'s included — and that file now carries `testCoverageThresholds` as well, so
   severity is no longer the only condition its scan can fail on. `@axiumine/koa-utils` already had it.
-- **A missing prerequisite blocks, it does not warn and continue.** Docker down, no `qodana` CLI, linter
-  image absent, no `QODANA_TOKEN`, wrong Node — each exits 1 with the one command that fixes it. A gate
-  that steps aside when it cannot run is the hole it exists to close, reopened one condition lower.
+- **A missing prerequisite blocks, it does not warn and continue.** A hook on the wrong Node, a `qodana.sh`
+  with no `QODANA_TOKEN`, a CI job that cannot read its secret — each exits non-zero. A gate that steps
+  aside when it cannot run is the hole it exists to close, reopened one condition lower.
 
 What the severity gate found the moment it existed: **14 High findings across all seven services**, every
 one of them `ES6PreferShortImport` on the integration tests' `from '../../src/index.mts'`. The advice is
@@ -390,7 +359,8 @@ Three settings that are invisible until they disagree, and none of them fails lo
 |---|---|---|
 |linter image|`qodana.yaml` (`image:` here, `linter:` in koa-utils)|`jetbrains/qodana-js:2026.2`|
 |CLI|the machine, a hand-installed `.deb` (dpkg only, no apt repo)|`2026.2.0`|
-|GitHub action|`.github/workflows/qodana.yml` — koa-utils only; the marketplace repos run Scorecard and CodeQL (ADR-054), not Qodana, in CI|`JetBrains/qodana-action@v2026.2`|
+|GitHub action|`.github/workflows/qodana.yml` — koa-utils only|`JetBrains/qodana-action@v2026.2`|
+|CLI in CI|the `qodana` job of `gates.yml` in the marketplace repos, pinned by version and SHA-256|`v2026.3.3`|
 
 The linter decides which inspections run, so two repos on different tags are not being held to the
 same rules. A CLI *older* than its linter still scans, but prints `You are using a non-compatible
@@ -406,18 +376,16 @@ empty. Fixed 2026-08-01. To check a repo, read the `qodana.cloud/projects/<id>` 
 and confirm the id is that repo's own — one project per repo, one distinct id each.
 
 Every sub-repo that ships code carries a `qodana.yaml` — all fifteen — and is scanned by its own repo's
-hooks. The sixteenth sub-repo,
-`marketplace-nginx`, ships no code and so has no Qodana config; what it has instead is a `pre-push` hook
-running `test/suite.sh`, which is the gate that fits what it does ship. **Every repo is gated by
-something on push, and that is the invariant to keep.** A new repo without a config and without a hook
-is silently outside every layer described above.
+`qodana` job. The sixteenth sub-repo, `marketplace-nginx`, ships no code and so has no Qodana config; what
+it has instead is a `gates` job running `test/run.sh`, which is the gate that fits what it does ship.
+**Every repo is gated by something in CI, and that is the invariant to keep.** A new repo without a config
+and without a `gates.yml` is silently outside every layer described above.
 
 ⚠️ **All fifteen have a config and a project of their own to upload it to** — verified 2026-08-27 from
 the `.qodana/results/open-in-ide.json` each repo's last scan left behind. This paragraph used to name
 four that had a config and nowhere to send it (`marketplace-services-status`, `marketplace-user` and the
 two `*-user-authenticated-*` services, all built after the first Cloud projects were created); they are
-`xPKXD`, `dXO5E`, `B5NEV` and `eobk1`, and no repo commits with `SKIP_QODANA=1` as its normal mode. The
-full repo → project table is in [`docs/devprotocol/phase1/SYSTEM_CONTEXT.md`](./docs/devprotocol/phase1/SYSTEM_CONTEXT.md)
+`xPKXD`, `dXO5E`, `B5NEV` and `eobk1`. The full repo → project table is in [`docs/devprotocol/phase1/SYSTEM_CONTEXT.md`](./docs/devprotocol/phase1/SYSTEM_CONTEXT.md)
 §5.12. **Do not point a new repo at an existing repo's token** — that is exactly the interleaving
 described above, and it is the reason each of the fifteen has its own.
 
@@ -426,11 +394,11 @@ described above, and it is the reason each of the fifteen has its own.
 |Layer|Where|Blocks what|
 |---|---|---|
 |mutation run|`stryker.config.mjs` → `thresholds.break: 100`|`yarn test:mutation` exits non-zero|
-|git hook|`.githooks/pre-push`, the mutation step|the push is refused|
+|CI|`.github/workflows/gates.yml`, the mutation step|the required check is red and `main` takes no merge|
 
-Only two layers, not three: **Qodana has no mutation gate**, so `pre-push` is the only thing
-standing between a weakened assertion and `origin`. The hook runs lint, then coverage, then
-mutation, and blocks on any of them.
+Only two layers, not three: **Qodana has no mutation gate**, so the `gates` job is the only thing
+standing between a weakened assertion and `main`. It runs lint, then coverage, then mutation, and
+fails on any of them.
 
 Neither number may be lowered. When mutation goes red the fix is a stronger assertion, a deleted
 dead branch, or — only for a mutant provably unable to behave differently on any reachable input —
@@ -440,7 +408,7 @@ written above it.
 Rolled out first in `marketplace-dev-authenticated-logout`, whose `COVERAGE.md` is the reference write-up
 (scope decisions, equivalent mutants, and why `rejects.toThrow()` is the assertion that hides the
 most bugs). **Rollout is complete as of 2026-08-07**: every package that ships code is at mutation score
-100 with `thresholds.break: 100` and a blocking `pre-push` — the nine services, `marketplace-common`,
+100 with `thresholds.break: 100` and a blocking gate — the nine services, `marketplace-common`,
 `marketplace-db-setup`, the three frontends and `marketplace-services-status`.
 
 ### What the rollout actually found

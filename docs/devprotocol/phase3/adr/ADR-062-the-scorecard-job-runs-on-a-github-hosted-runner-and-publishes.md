@@ -9,6 +9,8 @@ https://api.scorecard.dev score"*, then, asked whether the Scorecard job alone m
 §Decision 3, and the §Compliance rule that no workflow names a GitHub-hosted label.
 **Superseded by:** —
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** the floor is pinned and run by the `scorecard-floor` job of `gates.yml`, not by `pre-push`. The publishing job is unchanged.
+
 ---
 
 ## Context

@@ -54,30 +54,29 @@ read it before proposing a refactor of anything below.
 - ⚠️ **`git submodule update` leaves sub-repos on a detached HEAD.** Run
   `git submodule foreach 'git switch main'` before editing anything — a commit made there is reachable
   from nothing and looks normal until the next checkout drops it.
-- ⚠️ **Never lower a number in a `.scorecard-floor`** (ADR-054). Each repo's `pre-push` measures its OpenSSF
-  Scorecard posture and blocks if the aggregate or any single check fell below the committed floor — a ratchet,
-  exactly like coverage and mutation. Raise a floor when a check genuinely improved; a push that needs one
-  lowered needs the control restored instead. `SKIP_SCORECARD=1` is for a Docker, network or GitHub outage,
-  never for a finding. ⚠️ This is the one gate that grades the repository **on GitHub right now**, not the
-  commits being pushed, and the only one that needs the network.
-- ⚠️ **A Dependabot pull request merged in the browser has passed six of the eight gates, and not the other
-  two.** `.github/workflows/gates.yml` runs semgrep, trivy, lint, types, coverage and mutation on every pull
-  request (`marketplace-services-status` has no lint; the parent's runs its `scripts/*-selftest.sh`), and
-  `main` requires that check (ADR-055) — so the browser path is no longer ungated, as it was
-  under ADR-054. What CI still cannot run is Qodana (no token), the Scorecard floor (its own workflow, and it
-  grades the repo rather than a diff) and, in the nine services only, the integration project and with it the
-  coverage measurement (they need MongoDB, Redis and the sibling `marketplace-db-setup` checkout). Green is
-  therefore not enough: fetch the branch, check it out, `yarn install`, let `pre-commit` and `pre-push` run,
-  and merge only then.
+- ⚠️ **Never lower a number in a `.scorecard-floor`** (ADR-054, ADR-063). The `scorecard-floor` job of
+  `gates.yml` measures each repo's OpenSSF Scorecard posture on every pull request and push to `main`, and goes
+  red if the aggregate or any single check fell below the committed floor — a ratchet, exactly like coverage and
+  mutation. It is not a required check. Raise a floor when a check genuinely improved; a red run that would need
+  one lowered needs the control restored instead. ⚠️ It grades the repository **on GitHub right now**, not the
+  commits of the pull request.
+- ⚠️ **The git hooks are light checks; the gates run in CI** (ADR-063). `pre-commit`: the `main` guard, the env
+  shape check, the secret scan, in the packages the `yarn.lock` registry check, and in the fourteen TypeScript packages
+  `yarn typecheck` plus, except in `marketplace-services-status`, eslint and prettier on the staged files.
+  `pre-push`: `yarn typecheck` in those fourteen, and no hook at all in `marketplace-db-setup`,
+  `marketplace-nginx` and here. `.github/workflows/gates.yml` runs semgrep, trivy, lint, types, coverage,
+  mutation and the contract test on every pull request and push to `main`, with its own datastores
+  (`marketplace-services-status` has no lint; `marketplace-nginx` runs `test/run.sh`; this workspace runs
+  `scripts/*-selftest.sh`), and `main` requires its `gates` check (ADR-055). Qodana runs on a `v*` tag only.
+  So a commit or a push that passed the hooks has proven only the type check (and lint on the staged files): read the CI run.
+- ⚠️ **A Dependabot pull request runs its CI on the `dependabot-ci` runners** — never skipped, never
+  GitHub-hosted, never the LAN runners — and PR-Agent skips it. Green `gates` is the evidence to merge on.
 - **Never lower a coverage or mutation threshold, and never remove a gate.** Everything is at 100% on all
   four coverage metrics and mutation score 100. A commit that needs a threshold lowered needs a test.
 - ⚠️ **Never start the mutation gate by hand**, in any of the fifteen packages that carry a
   `stryker.config.*` — every sub-repo but `marketplace-nginx`, which ships no JavaScript.
-  `yarn test:mutation` has exactly two callers, `.githooks/pre-push` and
-  `.github/workflows/gates.yml` (ADR-055), and a hand is neither. ⚠️ `marketplace-db-setup` declares a
-  second script, `test:mutation:ci` (`stryker.ci.config.mjs`: the same config minus the patterns only a
-  real database can kill), whose one caller is `gates.yml`. Same rule, and its break threshold is also 100. To reproduce a survivor, apply the mutant
-  by hand in the source and run `yarn test`.
+  `yarn test:mutation` has one caller, `.github/workflows/gates.yml` (ADR-063), and a hand is not it. To
+  reproduce a survivor, apply the mutant by hand in the source and run `yarn test`.
 - **Never read, echo or commit a secret-bearing file** (`.env`, `.npmrc`, `*.pem`, …). `env` and `npmrc`
   without the dot are committed templates and safe. Print key names only:
   `grep -oE '^[A-Za-z_0-9]+' .env`. See [`.claude/SECRETS.md`](./.claude/SECRETS.md).

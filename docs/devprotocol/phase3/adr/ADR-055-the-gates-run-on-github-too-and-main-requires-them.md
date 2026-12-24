@@ -8,6 +8,9 @@ item was *"close R63"* — the hole ADR-054 opened deliberately and recorded in 
 **Supersedes:** — (it reverses one option ADR-054 rejected; see §Context)
 **Superseded by:** [ADR-061](./ADR-061-every-workflow-job-runs-on-the-organisations-self-hosted-runners.md) in part, 2026-11-28: the §Compliance rule against a self-hosted runner
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** the hooks are no longer the authoritative layer. CI runs every gate, with throwaway datastores for coverage and mutation in full,
+the Scorecard floor as a job and Qodana on `v*` tags. `test:mutation:ci` is deleted.
+
 ---
 
 ## Context

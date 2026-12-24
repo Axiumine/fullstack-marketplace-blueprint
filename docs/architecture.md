@@ -71,9 +71,9 @@ area, `shopowner.` and `admin.` for the two panels. TLS terminates there and onl
 upstream processes speak plain HTTP on loopback ports. It is a repo of its own rather than a directory
 inside one of the service repos because it is the only artefact that is not per-service: the three vhosts
 share the upstream table and the rate-limit zones, and the same `logout` service answers on all three
-hosts. It carries no `package.json`, so it has no lint, coverage, mutation or Qodana gate; its
-`.githooks/pre-push` runs `test/run.sh` and blocks the push on any failure, and its `.githooks/pre-commit`
-is the platform's secret guard and nothing else (ADR-030).
+hosts. It carries no `package.json`, so it has no lint, coverage, mutation or Qodana gate; its `gates`
+job runs `test/run.sh` on every pull request and push to `main`, and its only checking hook,
+`.githooks/pre-commit`, is the platform's branch and secret guard (ADR-030, ADR-063).
 
 ⚠️ **`proxy_cookie_flags ~ secure httponly samesite=strict;` in `marketplace-nginx/snippets/proxy-backend.conf` is
 the only thing on the platform that sets `Secure` on the session cookie.** koa-utils ships

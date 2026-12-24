@@ -2,10 +2,12 @@
 # Marketplace
 
 **Status:** baselined - brownfield retrofit
-**Version:** 1.8
-**Date:** 2026-11-25
+**Version:** 1.9
+**Date:** 2026-12-23
 **Author:** dod-agent
 **Changelog:** v1.0 - initial retrofit; reverse-engineered from the 15-repo working tree.
+v1.9 - 2026-12-23: **done means green in CI.** The git hooks run light checks only and every gate runs in `gates.yml`
+([`ADR-063`](../phase3/adr/ADR-063-light-git-hooks-gates-run-in-ci.md)); §1, §2.2, §2.5, §2.7, §5 and §6 say so. No threshold moved.
 v1.8 - 2026-11-25: **the `detect_changes()` item is removed with the tool it named.** The platform owner removed GitNexus from the workspace, so nothing can run it.
 v1.7 - 2026-10-17: **the indentation item of §2.2 says two spaces, not tabs**, and the ADR-024 line in the build/gate item names what of it still
 stands. The platform owner ruled on 2026-10-17 that the whole platform indents with two spaces
@@ -29,7 +31,7 @@ v1.3 - 2026-08-26: the stale "168 behavioural assertions" count replaced by a ci
 
 ## 1. Purpose
 
-Gate already exist. Live, running, in every repo hook, today — not a proposal. This doc writes the gate
+Gate already exist. Live, running, in every repo's CI, today — not a proposal. This doc writes the gate
 down; it does not invent one. "Done" at story, record, phase-gate or sprint level means: pass every
 mechanical check below, cite the path that proves it, never a feeling. "Works well" / "performs well"
 with no gate named is banned as an acceptance criterion (BCON-01, `phase5/CONSTRAINTS.md` §3). Machine
@@ -56,12 +58,12 @@ document is that doctrine in checklist form.
 
 ### 2.2 Code quality
 - [ ] `yarn lint:check` clean over the WHOLE tree — tests, configs, yaml included, not just `src/`. See the
-  lint gate in `BEs/dev/marketplace-dev-user-authenticated-resource/.githooks/pre-push:121-141`.
+  lint gate (`Gate 4`) in each repo's `.github/workflows/gates.yml`.
 - [ ] Indentation is two spaces, owned by prettier (`useTabs: false`, `tabWidth: 2`) with eslint never contradicting it
   (ADR-058, narrowing ADR-024) — a file reindented with tabs fails `prettier --check`. Shell and git hooks are the tab-indented exception.
 - [ ] Type-check clean: `tsc --noEmit` (frontends) or the `yarn build` half of `test:cov` (backend services
-  and `marketplace-services-status`, whose `test:cov` is literally `yarn build && vitest run --coverage` —
-  reasoning documented at `marketplace-services-status/.githooks/pre-push:578-587`).
+  and `marketplace-services-status`, whose `test:cov` is literally `yarn build && vitest run --coverage`), and
+  `yarn typecheck` clean, which reads `test/` as well (MC-31).
 - [ ] No `ignoreStatic` added to any `stryker.config.mjs` to silence a survivor, ever (`docs/testing.md` §Mutation testing traps; BCON-02).
 - [ ] `engines.node` reads `^26.13.1` in every touched `package.json` — bumping it means bumping all 15
   repos that have one, in one sweep, caret included (ADR-026).
@@ -114,9 +116,9 @@ document is that doctrine in checklist form.
 - [ ] NFR-AV01, AV02 (🔴 Critical) — the three `*-authenticated-authorization` services stay 3 separate
   deployables sharing one body via `marketplace-common`; never merged into one process dispatching on tier
   (ADR-006, decided against 2026-08-07).
-- [ ] NFR-MA01, MA02, MA05 (🔴 Critical) — 100% coverage on all 4 metrics + 100 Stryker score, enforced 4
-  times over (`vitest.config.mts` thresholds, `qodana.yaml` `testCoverageThresholds`, `.githooks/pre-commit`,
-  `.githooks/pre-push`); never lowered.
+- [ ] NFR-MA01, MA02, MA05 (🔴 Critical) — 100% coverage on all 4 metrics + 100 Stryker score, enforced 3
+  times over (`vitest.config.mts` thresholds, `qodana.yaml` `testCoverageThresholds` on a `v*` tag, the `gates`
+  job of `gates.yml`); never lowered.
 - [ ] NFR-CO01 (🔴 Critical) — no secret read, echoed, or committed; `.env`/`.env.*`/`.npmrc`/`.yarnrc`/
   `.netrc`/`*.pem`/ssh keys off-limits; inspection by key name or salted fingerprint only
   (`phase3/SECURITY_AUTH.md` §4).
@@ -126,13 +128,14 @@ document is that doctrine in checklist form.
   CROSSSLOT (BCON-08). `yarn lint:check` refuses the three batched spellings for you (MC-22); what it
   cannot see is a key list held in a variable, which is the shape to look for by hand.
 - [ ] NFR-PO01 (🟠 High) — `engines.node` identical (`^26.13.1`) across every repo touched; Yarn 4 does not
-  enforce it, so `pre-push`'s node check is what catches a mismatch.
+  enforce it, so the node check of the hooks and `.nvmrc` in CI are what catch a mismatch.
 - [ ] NFR-AV03–AV05 (🟠 High) — services bind wildcard (`httpServer.listen({ port })`, no host), except
-  `marketplace-user/serve.mjs:34` (`const HOSTNAME = '127.0.0.1'`), which binds loopback deliberately; the
-  push gate blocks rather than warns on any missing prerequisite.
-- [ ] NFR-MA03, MA04, MA06, MA07 (🟠 High) — gate wiring itself verified: `core.hooksPath` set
-  (`git config core.hooksPath .githooks`), hook file mode `100755` checked SEPARATELY from existence (the
-  `marketplace-services-status/qodana.sh` incident — committed at `100644`, silently never ran).
+  `marketplace-user/serve.mjs:34` (`const HOSTNAME = '127.0.0.1'`), which binds loopback deliberately; a
+  gate fails rather than skips on any missing prerequisite.
+- [ ] NFR-MA03, MA04, MA06, MA07 (🟠 High) — gate wiring itself verified: `main` requires the
+  `gates` check, `core.hooksPath` set (`git config core.hooksPath .githooks`), hook file mode `100755` checked
+  SEPARATELY from existence (the `marketplace-services-status/qodana.sh` incident — committed at `100644`,
+  silently never ran).
 
 ### 2.6 Documentation
 - [ ] No banned term reintroduced — checked against `phase2/UBIQUITOUS_LANGUAGE.md` §19 Banned Terms
@@ -161,7 +164,7 @@ document is that doctrine in checklist form.
   false), ADR-027 (one app per tier).
 - [ ] Build/gate change checked against ADR-047 (`marketplace-common` reaches a consumer only as a
   published release — superseding the bridge half of ADR-015),
-  ADR-016 (100/100 everywhere), ADR-017 (Qodana in both hooks), ADR-023 (per-repo integration DB naming),
+  ADR-016 (100/100 everywhere), ADR-063 (light hooks, the gates in CI, Qodana at a tag release), ADR-023 (per-repo integration DB naming),
   ADR-024 (whole-tree lint, eslint + prettier together), ADR-058 (two spaces), ADR-060 (`marketplace-services-status` a sub-repo with its own gates, superseding ADR-025),
   ADR-026
   (`engines.node` pin).
@@ -220,16 +223,8 @@ document is that doctrine in checklist form.
 - [ ] `git push` run ONLY on explicit user request, per repo — `marketplace-common` is the sole
   standing-permission exception; every other repo (15 sub-repos, this parent, `@axiumine/koa-utils`) is
   push-on-request, always (`docs/workflow.md` §Git rules).
-- [ ] A doc-only commit does not skip a gate scoped away from it on purpose.
-  `marketplace-services-status/.githooks/pre-commit` deliberately scopes its type, coverage and Qodana gates
-  to commits staging a path that is not `*.md` — a docs-only commit there passes the guards and legitimately
-  triggers nothing further, and that is correct, not a bypass:
-  ```bash
-  # marketplace-services-status/.githooks/pre-commit:355-357
-  if ! printf '%s\n' "$staged_all" | grep -v '^$' | grep -qvE '\.md$'; then
-  	exit 0
-  fi
-  ```
+- [ ] A commit or a push that passed the hooks is not a gated one: the hooks run the guards, lint on the staged
+  files and the type check. The sprint's work is done when its pull request, or the run on `main`, is green.
 
 ---
 
@@ -245,40 +240,28 @@ document is that doctrine in checklist form.
 - Where these repos get published, and under which org, is the platform owner's open call, not yet made.
   Until that call is made, a `git push` or `git merge` here is not "shipped" or "released" in any
   externally-visible sense.
-- **The local hooks are still the authoritative gate layer, and since 2026-09-20 they are not the only
-  one.** Every gate — semgrep, trivy, the Scorecard floor, lint, types, coverage, mutation, Qodana — is a
-  LOCAL git hook (`.githooks/pre-commit`, `.githooks/pre-push`), fired only if `core.hooksPath` is set and
-  the hook file is executable (`100755`). ⚠️ **Done still means the hooks fired on this machine**: a direct
-  push to `main` runs no server-side check, because `enforce_admins` is false by decision. What changed is
-  the one path the hooks could never see — `.github/workflows/gates.yml` runs up to six of the
-  eight gates on every pull request (the parent's runs its cross-repo check self-tests, ADR-060) and `main`
-  requires that check in all 17 repos
-  ([`ADR-055`](../phase3/adr/ADR-055-the-gates-run-on-github-too-and-main-requires-them.md)), so a pull
-  request merged in the browser is gated where it used to pass nothing. ⚠️ **Three gates are not in that
-  six** and a green check is not a substitute for them: Qodana, the Scorecard floor, and — in the nine
-  services only — the integration project and the coverage measurement, which need the platform's
-  datastores. "It was green in CI" is not done for those three; the hook is.
+- **CI is the gate layer, and the hooks are light checks** ([`ADR-063`](../phase3/adr/ADR-063-light-git-hooks-gates-run-in-ci.md)). `.githooks/pre-commit` and
+  `.githooks/pre-push` stop a commit on `main`, a secret, an unlinted staged file and a type error, and only
+  where `core.hooksPath` is set and the hook file is executable (`100755`). `.github/workflows/gates.yml` runs
+  semgrep, trivy, lint, types, coverage, mutation and the contract test on every pull request, every push to
+  `main` and, in the package repos, every `v*` tag, and `main` requires its `gates` check in all 17 repos
+  ([`ADR-055`](../phase3/adr/ADR-055-the-gates-run-on-github-too-and-main-requires-them.md)). ⚠️ **Done means
+  that run is green.** A direct push to `main` is not blocked, because `enforce_admins` is false by decision, so
+  read the run it starts. The Scorecard floor job reports without blocking, and Qodana runs on a `v*` tag only.
 - "Tests pass" alone is never done — coverage without mutation is proven insufficient platform-wide:
   `marketplace-common` sat 100% covered at a 45.95% mutation score, `marketplace-db-setup` at 52.92%.
-  Both gates required together, in order (`lint:check` → `test:cov` → `test:mutation` → Qodana).
-- A merged branch is not "released" by the act of merging alone — no CI/CD pipeline runs here to publish
+  Both gates required together, in order (`lint:check` → `test:cov` → `test:mutation`).
+- A merged branch is not "released" by the act of merging alone — no pipeline here publishes or deploys
   it; "merge" means a local `git merge` the user explicitly requested.
-- `SKIP_QODANA=1` bypasses ONLY the Qodana gate — coverage and mutation still gate underneath it
-  (`BEs/dev/marketplace-dev-user-authenticated-resource/.githooks/pre-push:213`). It is never read as
-  "gates skipped" wholesale.
+- A release is not scanned until the `qodana` job of its tag is green. A tag never moves, so a finding ships as
+  the next version.
 - A vitest `integration` project reporting success with zero matching test files is not evidence of
   anything — count files, never checkmarks (BCON-04).
-- Qodana running in `pre-commit` is not redundant with `pre-push`, and dropping either is not a
-  simplification: `git merge --no-ff` never fires `pre-commit` (git runs it for `git commit` only), so the
-  merge commit — the one revision that actually reaches a remote — is the single commit `pre-commit` never
-  sees; and Qodana Cloud files every report under the branch git HEAD reports (no `--branch` flag), so a
-  repo gated only at `pre-commit` can never produce a `main`-tagged report or a stable "new problems"
-  baseline (`BEs/dev/marketplace-dev-user-authenticated-resource/.githooks/pre-push:194-215`; same
-  reasoning restated at `marketplace-services-status/.githooks/pre-push:700-709`).
 
 ---
 
 ## 7. Change log
 | Date | Change | Approved by |
 |---|---|---|
+| 2026-12-23 | v1.9 — the gates run in CI, the git hooks are light checks (ADR-063) | platform owner |
 | 2026-08-07 | v1.0 — initial retrofit, reverse-engineered from `.githooks/pre-commit` and `.githooks/pre-push` (this parent repo and `BEs/dev/marketplace-dev-user-authenticated-resource`), `vitest.config.mts`, `stryker.config.mjs`, `qodana.yaml`, and phase 1-5 baselined docs across the 15-repo working tree | dod-agent |

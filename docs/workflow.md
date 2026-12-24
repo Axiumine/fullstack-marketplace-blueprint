@@ -79,23 +79,19 @@ the `branch = main` entries are recorded for.
 ### Current state
 
 - **All seventeen repos have a `main`, and it is normally the checked-out branch.**
-- **All seventeen have `core.hooksPath=.githooks` set and a `.githooks/` of their own**, and all seventeen
-  carry both a `pre-commit` and a `pre-push` — but they do not all hold the same gates.
-  `marketplace-nginx` has no `package.json`, so there is no lint, coverage, mutation or Qodana step for
-  it to run: its `pre-push` runs `test/run.sh` and blocks on any failed check, and its `pre-commit` is
-  the branch guard, then the secret guard, and nothing after it (ADR-030). This parent has no
-  `package.json` either: its `pre-commit` is the same two guards, and its `pre-push` runs the
-  `scripts/*-selftest.sh` self-tests and then the Scorecard floor (ADR-060). The branch guard and the
-  secret guard run in **all seventeen**. ⚠️ **Since 2026-09-20 there is CI: three workflows per repo, two
-  that measure and one that gates.** `scorecard.yml` and — in the sixteen that ship JavaScript —
-  `codeql.yml` measure supply-chain posture and SAST findings and block nothing (ADR-054). `gates.yml`
-  blocks: it runs semgrep, trivy, `lint:check`, `typecheck`, `test:cov` and `test:mutation` on every pull
-  request and every push to `main` (`marketplace-services-status` has no lint step, and this parent's runs
-  its self-tests, ADR-060). `main` requires the `gates` check in all seventeen repos,
-  and a merge performed on GitHub therefore no longer passes nothing (ADR-055). ⚠️ **It is a second layer,
-  not the layer.** Qodana and the Scorecard floor stay local-only, the nine services run `test:unit` there because their integration project needs
-  datastores no runner has, `enforce_admins` is false so a direct push to `main` is gated by the hooks
-  alone, and no build or deploy pipeline exists at all.
+- **All seventeen have `core.hooksPath=.githooks` set and a `.githooks/` of their own**, and the hooks are
+  light (ADR-063). The fourteen TypeScript packages carry a `pre-commit` and a `pre-push`; this parent,
+  `marketplace-db-setup` and `marketplace-nginx` carry a `pre-commit` only. The branch guard and the secret
+  guard run in **all seventeen**; see *Git hooks* below for the rest. **The gates run in CI: `gates.yml`** runs
+  semgrep, trivy, `lint:check`, `typecheck`, `test:cov`, `test:mutation` and `test:contract` where declared, on
+  every pull request, every push to `main` and, in the package repos, every `v*` tag (mutation and contract test not on a tag)
+  (`marketplace-services-status` has no lint step, `marketplace-nginx` runs `test/run.sh`, and this parent's
+  runs its self-tests, ADR-060). `main` requires the `gates` check in all seventeen repos (ADR-055). Beside it,
+  the `scorecard-floor` job reports the floor without blocking, the `qodana` job scans a `v*` tag, and
+  `scorecard.yml` and — in the sixteen that ship JavaScript — `codeql.yml` measure supply-chain posture and
+  SAST findings and block nothing (ADR-054). A Dependabot pull request runs all of its jobs on the
+  `dependabot-ci` runners. `enforce_admins` is false, so a direct push to `main` is gated only after it has
+  landed, and no build or deploy pipeline exists at all.
 - **The parent's own commits now include pointer bumps.** One logical change is N+1 commits, not N: one
   per affected sub-repo, plus one in the parent moving the gitlinks. Skipping the parent commit leaves it
   describing a cross-repo state that no longer exists (ADR-031).
@@ -187,21 +183,23 @@ nothing about it.
   consumer's `node_modules`. ADR-059 records the move off `prepare`.
 - ⚠️ **Two repos have no `package.json` and so no such mechanism: this parent workspace and
   `marketplace-nginx`.** After a fresh clone of either, run **`./scripts/bootstrap.sh`** from the
-  workspace root — it arms all seventeen, and is safe to re-run on a workspace already in use — or, in the
-  parent, the secret guard, the self-tests and the Scorecard floor are off, and in `marketplace-nginx` the
-  edge configuration is pushed without ever being validated. Neither repo will grow a `package.json` to
+  workspace root — it arms all seventeen, and is safe to re-run on a workspace already in use — or the branch
+  guard and the secret guard are off in both. Neither repo will grow a `package.json` to
   host that one line: ADR-060 leaves the parent without a package, ADR-030 rejected the idea outright for
   `marketplace-nginx`, and the ADR index lists it among the decisions not re-opened.
 - **`./scripts/audit-check.sh` §7 is the only thing that can report an unarmed repo** (MC-15). It cannot
   be a hook, in any repo, for the reason that makes the risk a risk: the condition it looks for is the
   condition under which no hook runs. It also catches the second silent form — a `.githooks/pre-commit`
   without its executable bit, which git skips with a hint and an exit code of zero.
-- `marketplace-nginx` carries both, and both are unlike every other repo's (ADR-030). Its `pre-push`
-  gate is `test/run.sh` — `nginx -t` plus the behavioural suite, in a throwaway container — and it
-  blocks rather than skips when the container engine, the daemon or the image is missing. Its
-  `pre-commit` is the branch guard and the secret guard and stops there: the `main` check, check 0 and
-  the two staged-secret scans, then `exit 0`, because with no `package.json` there is no lint, coverage,
-  mutation or Qodana step to run.
+- **What each hook runs** (ADR-063):
+  - `pre-commit`, everywhere: the branch guard, check 0 (the env-line shape) and the two staged-secret scans;
+    in the packages also the `yarn.lock` public-registry check.
+  - `pre-commit`, the fourteen TypeScript packages: `yarn typecheck` when a relevant path is staged, plus
+    eslint and `prettier --check` on the staged files only, except in `marketplace-services-status`, which has
+    no lint.
+  - `pre-push`, those fourteen only: the node version check and `yarn typecheck`.
+  - `marketplace-db-setup`, `marketplace-nginx` and this parent stop after the guards: they have no `pre-push`
+    hook. The nginx suite, the cross-repo self-tests, coverage and mutation all run in `gates.yml`.
 - **The first thing every `pre-commit` does is read the branch**, and all seventeen copies do it
   identically (MC-25). It is the cheapest check on the platform and the only one about the commit
   rather than its content: `main` is not a branch to commit onto (BCON-06). ⚠️ **It is a guard, not a
@@ -211,16 +209,11 @@ nothing about it.
   too.
 - **Check the hook is executable.** Git skips a non-executable hook with only a hint, so the gate
   vanishes silently.
-- **Every `pre-push` selects the pinned node first**, reading `engines.node` from that repo's
+- **A hook that runs `yarn` selects the pinned node first**, reading `engines.node` from that repo's
   `package.json` and switching via nvm. Yarn 4 does not enforce `engines`, so this check is the
-  enforcement: without it a push from a shell on the machine default node fails under whichever gate runs
-  first, *under that gate's banner*. If nvm is missing or the version is not installed, the hook blocks
-  with the `nvm install` line.
-- **Both scans pass `SKIP_TESTS=1`** so `qodana.sh` reuses the `coverage/lcov.info` the preceding gate
-  just wrote, instead of regenerating it with `yarn test:cov || true` — which swallows the exit code.
-- Bypass Qodana alone with `SKIP_QODANA=1`; coverage and mutation still gate. A missing prerequisite —
-  docker, the `qodana` CLI, the linter image, `QODANA_TOKEN` — **blocks and prints the fixing command**;
-  it never warns and continues.
+  enforcement. If nvm is missing or the version is not installed, the hook blocks with the `nvm install` line.
+- **Qodana runs in CI on a `v*` tag only** (ADR-063), not in a hook. `./qodana.sh` still runs a manual local
+  scan with a token in `.env`.
 - ⚠️ **Changing `license` in a `package.json` silently disarms that repo's Qodana license audit unless
   `qodana.yaml` changes with it, in the same commit.** Qodana derives the project key for `licenseRules`
   from the manifest, and a rule whose `keys` match no project **does not fail the run** — it stops
@@ -284,8 +277,8 @@ else lives in the repo that reads it. Four rules follow and none of them is obvi
   the layer instead — **`direnv exec . yarn test:cov`**, or `direnv exec <workspace-root> <cmd>` from
   anywhere — which evaluates `.envrc` for that directory and needs no hook. `direnv allow`, once per
   machine, is what makes either work; until it is run a hooked shell prints a block message and an
-  unhooked one prints nothing at all. The git hooks inherit the shell that ran `git commit`, so a commit
-  from a non-hooked shell fails its coverage gate for this reason and not for its own.
+  unhooked one prints nothing at all. CI has no such layer: a job writes its own `.env`
+  from the committed `env` template and `.github/tools/ci-datastores.sh` supplies the datastore values.
 
 The committed `env` templates keep **every** key, the shared ones included: they answer what a service
 reads, not where the value comes from. `./scripts/env-diff.sh` reports a key the layer supplies as
@@ -389,8 +382,8 @@ any key the repos disagree on, and **you** run it, never an assistant.
 Node **v26.13.1** via nvm, **yarn 4.18.1** everywhere, handed out by Corepack from each `packageManager`. Node 26 ships
 without Corepack, so it is installed once per Node install: `npm install -g corepack@0.36.0 && corepack enable`.
 
-⚠️ **All of this assumes a reachable MongoDB replica set** — a commit needs one, not only a test run,
-because coverage is a pre-commit gate. The platform's own cluster is external and does not travel
+⚠️ **The test commands assume a reachable MongoDB replica set.** A commit and a push need none: no hook
+runs a suite. The platform's own cluster is external and does not travel
 with a clone, and neither does `marketplace-db-setup/setup/mongodb.js`, the gitignored runbook that
 provisions its users. `marketplace-docker-DBs/` is the stand-in: `cp env .env && ./up.sh` brings up a
 three-node `rs0` with every account the backend services expect, an optional Redis, and a CSFLE master

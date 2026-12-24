@@ -7,6 +7,8 @@
 **Supersedes:** —
 **Superseded by:** [`ADR-060`](./ADR-060-services-status-is-a-sub-repo.md)
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** the gates this ADR listed, carried to the sub-repository by ADR-060, left the git hooks: they run in that repository's `gates.yml`.
+
 ---
 
 ## Context

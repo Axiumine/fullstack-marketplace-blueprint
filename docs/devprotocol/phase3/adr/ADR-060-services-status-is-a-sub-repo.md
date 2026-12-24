@@ -8,6 +8,9 @@ it as submodule as other submodules repo"*.
 **Supersedes:** [`ADR-025`](./ADR-025-services-status-gated-by-parent-hooks.md)
 **Superseded by:** —
 
+**Amended by [`ADR-063`](./ADR-063-light-git-hooks-gates-run-in-ci.md), 2026-12-23:** the repository's `pre-commit` runs the guards and the type check, its `pre-push` the type check only. Semgrep, trivy, coverage,
+mutation, the floor and Qodana run in its `gates.yml`.
+
 ---
 
 ## Context
