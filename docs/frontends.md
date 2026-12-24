@@ -178,7 +178,7 @@ A dashboard app in a repo of its own, tracked here as a submodule (ADR-060; unti
 the parent workspace). Three things to know before editing it:
 
 - **Its gates are its own `gates.yml`** (ADR-063): `semgrep:ci` → trivy → `typecheck` → `test:cov` →
-  `test:mutation` on every pull request and push to `main`, and all but `test:mutation` on a `v*` tag, plus the `scorecard-floor` job and, on a
+  `test:mutation` on a `v*.*.*` release tag only (ADR-064), plus the `scorecard-floor` job and, on a
   tag, `qodana`. Its hooks are light: `pre-commit` runs the branch and secret guards and, when a non-`*.md`
   path is staged, `yarn typecheck`; `pre-push` runs `yarn typecheck`.
 - **No `lint` script** — it is not one of the thirteen eslint/prettier packages. `tsc` runs as the first

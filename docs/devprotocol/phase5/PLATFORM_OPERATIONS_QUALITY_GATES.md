@@ -123,7 +123,7 @@ run to break first, not the assertion to get stronger.
 
 ## 4. Stories
 
-### 100% coverage on all four metrics gates every pull request, in all 15 packages   `built`
+### 100% coverage on all four metrics gates every release tag, in all 15 packages   `built`
 Technical story: statements/branches/functions/lines all-or-nothing, no partial-credit threshold.
 **domains:** testing, backend, frontend
 **Acceptance criteria:**
@@ -134,7 +134,7 @@ Technical story: statements/branches/functions/lines all-or-nothing, no partial-
 - The `gates` job of `gates.yml` runs `test:cov` before mutation in every package — read the workflow for the
   ordered step list.
 
-### 100 Stryker mutation score gates every pull request, in all 15 packages   `built`
+### 100 Stryker mutation score gates every release tag, in all 15 packages   `built`
 Technical story: coverage proves a line ran, mutation proves a wrong line would fail a test — both required.
 **domains:** testing, backend, frontend
 **Acceptance criteria:**
@@ -250,15 +250,13 @@ pinned node via nvm before they run `yarn` and block when it is missing; CI read
   a `.trivyignore` line?** MC-12's gate is `trivy fs` in `aquasec/trivy:0.70.0`, HIGH and CRITICAL,
   production tree only, in the `gates` job of the fifteen repos with a `yarn.lock`. The
   image is pinned; its **advisory database is not** — it is fetched at run time, so a tree nobody has
-  touched can go red between two runs. Nobody owns that event: `gates.yml` runs trivy on every pull request,
-  every push to `main` and every `v*` tag, and **each of those is triggered by somebody pushing**. Nothing
+  touched can go red between two runs. Nobody owns that event: `gates.yml` runs trivy on a `v*.*.*` release tag only (ADR-064), and **each of those is triggered by somebody pushing**. Nothing
   runs on a schedule, so a tree nobody touches stays green-by-silence for as long as nobody touches it, and
   the answer available to whoever finally does push is to fix the tree. The second half is the same gap one step further on — **there is no `.trivyignore`
   anywhere in the workspace**, so the first one written will set the precedent for who may suppress an
   advisory and on what evidence, with nothing to inherit. ⚠️ **This is the residual of question 3 in the
   record for the quality gates themselves, not a re-opening of it.** That question asked who owns the scan
-  and whether it runs in CI; both halves are answered — it runs in CI for all fifteen gated trees, on
-  every pull request and every push to `main`, and
+  and whether it runs in CI; both halves are answered — it runs in CI for all fifteen gated trees, on a `v*.*.*` release tag only (ADR-064), and
   `trivy fs` replaced a Qodana inspection that queried no advisory feed (see
   [`docs/testing.md`](../../testing.md), `RISK_REGISTER.md` R21). What was never answered is what happens
   *after* the gate is working. Recorded here on 2026-08-28: MC-12 is this document's gate, so the question

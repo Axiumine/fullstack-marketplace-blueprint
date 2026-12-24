@@ -243,8 +243,7 @@ document is that doctrine in checklist form.
 - **CI is the gate layer, and the hooks are light checks** ([`ADR-063`](../phase3/adr/ADR-063-light-git-hooks-gates-run-in-ci.md)). `.githooks/pre-commit` and
   `.githooks/pre-push` stop a commit on `main`, a secret, an unlinted staged file and a type error, and only
   where `core.hooksPath` is set and the hook file is executable (`100755`). `.github/workflows/gates.yml` runs
-  semgrep, trivy, lint, types, coverage, mutation and the contract test on every pull request, every push to
-  `main` and, in the package repos, every `v*` tag, and `main` requires its `gates` check in all 17 repos
+  semgrep, trivy, lint, types, coverage, mutation and the contract test on a `v*.*.*` release tag only (ADR-064), and `main` requires its `gates` check in all 17 repos
   ([`ADR-055`](../phase3/adr/ADR-055-the-gates-run-on-github-too-and-main-requires-them.md)). ⚠️ **Done means
   that run is green.** A direct push to `main` is not blocked, because `enforce_admins` is false by decision, so
   read the run it starts. The Scorecard floor job reports without blocking, and Qodana runs on a `v*` tag only.

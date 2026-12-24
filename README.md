@@ -161,8 +161,7 @@ The git hooks stop only what is cheap to stop before it leaves the machine
 semgrep, trivy, a test suite, coverage, mutation, the Scorecard floor or Qodana. `SKIP_MAIN_GUARD=1` lifts
 the branch guard alone; `--no-verify` lifts a whole hook.
 
-Every gate is in `.github/workflows/gates.yml`, on every pull request and every push to `main`, and in the
-package repositories on every `v*` tag too (on a tag without the mutation run and the contract test). `main` requires the `gates` check in all seventeen repos
+Every gate is in `.github/workflows/gates.yml`, on a `v*.*.*` release tag only (ADR-064): no pull request and no push runs them, and `main` does not require the `gates` check (ADR-064).ll seventeen repos
 (ADR-055). What runs there, per repo class:
 
 |Repo class|`gates` job|
@@ -266,7 +265,7 @@ ADR-063 moved the slow ones to its `gates.yml`:
 |---|---|---|
 |`.githooks/pre-commit`|secret guard, then `yarn typecheck`|the type check only when a non-`.md` path is staged|
 |`.githooks/pre-push`|`yarn typecheck`|every push|
-|`.github/workflows/gates.yml`|`yarn semgrep:ci` → trivy → `typecheck` → `test:cov` → `test:mutation`|every pull request, push to `main` and `v*` tag|
+|`.github/workflows/gates.yml`|`yarn semgrep:ci` → trivy → `typecheck` → `test:cov` → `test:mutation`|a `v*.*.*` release tag|
 
 Note the missing gate: **no lint**, for the same reason as `marketplace-db-setup` —
 `marketplace-services-status` has no `lint` script. The type check is its own step: `yarn typecheck` reads

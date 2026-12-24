@@ -383,7 +383,7 @@ prefix. So each `globalSetup` seeds one itself, beside the throwaway database an
 ## Mutation testing traps
 
 Stryker (`stryker.config.mjs`, `thresholds.break: 100`) runs in the `gates` job of
-`.github/workflows/gates.yml`, after coverage, on every pull request and push to `main` (ADR-063). Coverage asks whether a line *ran*; mutation asks whether a test
+`.github/workflows/gates.yml`, after coverage, on a `v*.*.*` release tag only (ADR-064) (ADR-063). Coverage asks whether a line *ran*; mutation asks whether a test
 would have *failed* had that line been wrong.
 
 - ⚠️ **A top-level `const` is evaluated once per process — the single trap behind most survivors here.**

@@ -4,8 +4,7 @@
 # checks under scripts/, and their self-tests are hermetic: each builds a tree under `mktemp -d`, so no submodule is checked out
 # here.
 #
-# `required_status_checks` on main names the `gates` job below, which is why the job id must not be renamed: the branch
-# protection rule on every repository refers to it by that exact string.
+# No pull request and no push to a branch starts this file: it runs when a release is tagged `v*.*.*` (ADR-064).
 #
 # ⚠️ YAML forbids tabs.
 #
@@ -16,9 +15,8 @@
 name: Gates
 
 on:
-  pull_request:
   push:
-    branches: ['main']
+    tags: ['v*.*.*']
 
 permissions:
   contents: read
@@ -28,8 +26,7 @@ jobs:
     name: gates
     # The organisation's own self-hosted runners for this repository's own events (ADR-061).
     # A pull request from a fork runs on a GitHub-hosted runner, so fork code never reaches them.
-    # Dependabot pull requests run on the CI runners outside the LAN (label dependabot-ci).
-    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 15
     steps:
       - name: Checkout code
@@ -56,8 +53,7 @@ jobs:
   scorecard-floor:
     needs: gates
     name: scorecard-floor
-    if: github.ref_type != 'tag'
-    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 15
     permissions: read-all
     steps:

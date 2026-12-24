@@ -7,7 +7,7 @@
 `dependabot-ci`, the git hooks run only light checks, and Qodana runs at a tag release only.
 **Supersedes:** — (no decision whole). **Amends** ADR-016, ADR-017, ADR-024, ADR-025, ADR-026, ADR-030, ADR-047, ADR-054, ADR-055, ADR-057,
 ADR-059, ADR-060, ADR-061 and ADR-062, each in the clause §Decision 6 names.
-**Superseded by:** —
+**Superseded by:** ADR-064, in part (2026-12-24): where the gates run.
 
 ---
 

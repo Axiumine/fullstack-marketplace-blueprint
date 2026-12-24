@@ -490,7 +490,9 @@ on `dependabot-ci`. The `scorecard` job is the only one that always runs on
 `ubuntu-latest` and publishes to `api.scorecard.dev`, since 2026-12-03
 ([ADR-062](./adr/ADR-062-the-scorecard-job-runs-on-a-github-hosted-runner-and-publishes.md)).
 
-So the position is: a pull request can no longer be merged in the browser past the gates, and nothing here
+⚠️ Since ADR-064 (2026-12-24) the gates run on a `v*.*.*` release tag only, so a merge into `main` runs none of them.
+
+So the position is, and ADR-064 ends it: a pull request can no longer be merged in the browser past the gates, and nothing here
 builds, releases or deploys anything. No GitLab CI and no Jenkins config exists anywhere. The claim that
 used to stand here — *no forge, no CI of any kind* — was true until 2026-09-20 and is kept as history in
 `PDR.md` §6 Constraints and [`docs/workflow.md`](../../workflow.md) §Repo layout, both of which describe

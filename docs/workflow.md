@@ -83,10 +83,9 @@ the `branch = main` entries are recorded for.
   light (ADR-063). The fourteen TypeScript packages carry a `pre-commit` and a `pre-push`; this parent,
   `marketplace-db-setup` and `marketplace-nginx` carry a `pre-commit` only. The branch guard and the secret
   guard run in **all seventeen**; see *Git hooks* below for the rest. **The gates run in CI: `gates.yml`** runs
-  semgrep, trivy, `lint:check`, `typecheck`, `test:cov`, `test:mutation` and `test:contract` where declared, on
-  every pull request, every push to `main` and, in the package repos, every `v*` tag (mutation and contract test not on a tag)
+  semgrep, trivy, `lint:check`, `typecheck`, `test:cov`, `test:mutation` and `test:contract` where declared, on a `v*.*.*` release tag only (ADR-064)
   (`marketplace-services-status` has no lint step, `marketplace-nginx` runs `test/run.sh`, and this parent's
-  runs its self-tests, ADR-060). `main` requires the `gates` check in all seventeen repos (ADR-055). Beside it,
+  runs its self-tests, ADR-060). No pull request and no push runs them, and `main` does not require the `gates` check (ADR-064). Beside it,
   the `scorecard-floor` job reports the floor without blocking, the `qodana` job scans a `v*` tag, and
   `scorecard.yml` and — in the sixteen that ship JavaScript — `codeql.yml` measure supply-chain posture and
   SAST findings and block nothing (ADR-054). A Dependabot pull request runs all of its jobs on the
