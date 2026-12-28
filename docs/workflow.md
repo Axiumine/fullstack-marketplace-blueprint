@@ -211,8 +211,7 @@ nothing about it.
 - **A hook that runs `yarn` selects the pinned node first**, reading `engines.node` from that repo's
   `package.json` and switching via nvm. Yarn 4 does not enforce `engines`, so this check is the
   enforcement. If nvm is missing or the version is not installed, the hook blocks with the `nvm install` line.
-- **Qodana runs in CI on a `v*` tag only** (ADR-063), not in a hook. `./qodana.sh` still runs a manual local
-  scan with a token in `.env`.
+- **Qodana runs in CI on a `v*` tag only** (ADR-063), not in a hook, and nothing runs it by hand (ADR-065).
 - ⚠️ **Changing `license` in a `package.json` silently disarms that repo's Qodana license audit unless
   `qodana.yaml` changes with it, in the same commit.** Qodana derives the project key for `licenseRules`
   from the manifest, and a rule whose `keys` match no project **does not fail the run** — it stops

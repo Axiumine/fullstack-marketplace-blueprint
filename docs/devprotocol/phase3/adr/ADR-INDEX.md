@@ -6,6 +6,8 @@
 **Date:** 2026-12-23
 **Author:** adr-agent
 **Changelog:**
+v1.49 - 2026-12-28: **[ADR-065](./ADR-065-qodana-runs-in-ci-only.md) added, `accepted`: Qodana runs in CI only and `qodana.sh` is removed.**
+
 v1.48 - 2026-12-24: **ADR-061 gains a dated note: the `app1` label is on no runner, so this repository's `gates` job asks for `[self-hosted, Linux, X64]`
 again, and every `codeql` job asks for the label `codeql`.** The fork route and the `dependabot-ci` route stay; no gate and no threshold changes.
 
@@ -549,6 +551,7 @@ required in this repo's ADRs — there is no `agents.config.yaml`, so `complianc
 | ADR-062 | The Scorecard job runs on a GitHub-hosted runner, so the score is published again | accepted, amended 2026-12-23 (ADR-063) | 2026-12-03 | ADR-061, in part | — | Build and quality gates |
 | ADR-063 | The git hooks run only light checks, and the gates run in CI | accepted, superseded in part 2026-12-24 (ADR-064) | 2026-12-23 | — (amends ADR-016, 017, 024, 025, 026, 030, 047, 054, 055, 057, 059, 060, 061, 062) | — | Build and quality gates |
 | ADR-064 | The gates run on a `v*.*.*` release tag only, and Dependabot is paused | accepted | 2026-12-24 | ADR-063, in part (amends ADR-054, ADR-055) | — | Build and quality gates |
+| ADR-065 | Qodana runs in CI only, and the manual run is removed | accepted | 2026-12-28 | — (amends ADR-063) | — | Build and quality gates |
 
 ## 3. By area
 
@@ -564,7 +567,7 @@ ADR-050
 
 **Build and quality gates** — ADR-015, ADR-016, ADR-017, ADR-023, ADR-024, ADR-025, ADR-026, ADR-030,
 ADR-037, ADR-047, ADR-054, ADR-055, ADR-056, ADR-057, ADR-058, ADR-059, ADR-060,
-ADR-061, ADR-062, ADR-063, ADR-064
+ADR-061, ADR-062, ADR-063, ADR-064, ADR-065
 
 **Infrastructure and delivery** — ADR-001, ADR-022, ADR-028, ADR-031, ADR-032, ADR-039, ADR-053
 

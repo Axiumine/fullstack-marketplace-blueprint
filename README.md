@@ -136,7 +136,7 @@ independent places**, each able to fail on its own (Qodana only at a tag release
 |Layer|Where|Blocks what|
 |---|---|---|
 |test run|`vitest.config.mts` → `test.coverage.thresholds`|`yarn test:cov` exits non-zero|
-|static scan|`qodana.yaml` → `failureConditions.testCoverageThresholds` (`total`/`fresh` = 100)|the `qodana` job of a `v*` tag, or a manual `./qodana.sh`|
+|static scan|`qodana.yaml` → `failureConditions.testCoverageThresholds` (`total`/`fresh` = 100)|the `qodana` job of a `v*` tag|
 |CI|`.github/workflows/gates.yml`, the `gates` job|the required check is red and `main` takes no merge|
 
 All three read the same run — vitest, v8 provider, `coverage.include` over `src/**/*.mts`,
@@ -179,7 +179,7 @@ Two more jobs sit beside it:
   diff of a pull request.
 - **`qodana`** — the fifteen repos with a `qodana.yaml`, on a `v*` tag only, after `gates`. It reads
   `QODANA_TOKEN` from the owner's Infisical (project `marketplace`, folder `/<repository name>`) with the
-  job's OIDC token. `./qodana.sh` still runs a manual local scan with a token in `.env`.
+  job's OIDC token. Nothing runs Qodana by hand ([`ADR-065`](./docs/devprotocol/phase3/adr/ADR-065-qodana-runs-in-ci-only.md)).
 
 The suites that need real datastores get throwaway ones from `.github/tools/ci-datastores.sh`: a MongoDB
 replica set with the `MONGO_TEST_*` users, a three-master Redis cluster with an ACL user held to
@@ -278,8 +278,7 @@ meant deleting eight guards no input could reach — a `typeof value === 'string
 verdict `marketplace-db-setup` reached, one repo over.
 
 ⚠️ **The status app has a Qodana Cloud project of its own.** It uploads to `MP Service Status` (`xPKXD`). Its
-token is the one in the Infisical folder named after the repository; a manual `./qodana.sh` reads it from
-`.env` and fails closed when it is missing.
+token is the one in the Infisical folder named after the repository.
 
 **This workspace ships no package.** It has no `package.json`, so no `"postinstall"` script re-runs
 `git config core.hooksPath .githooks` here — the fifteen sub-repos that are packages restore that setting
@@ -312,7 +311,7 @@ Two details that make the difference between a gate and the appearance of one:
   and 255 once the two keys were added. `critical: 0` / `high: 0` is now in every `qodana.yaml`,
   `marketplace-db-setup`'s included — and that file now carries `testCoverageThresholds` as well, so
   severity is no longer the only condition its scan can fail on. `@axiumine/koa-utils` already had it.
-- **A missing prerequisite blocks, it does not warn and continue.** A hook on the wrong Node, a `qodana.sh`
+- **A missing prerequisite blocks, it does not warn and continue.** A hook on the wrong Node, a scan
   with no `QODANA_TOKEN`, a CI job that cannot read its secret — each exits non-zero. A gate that steps
   aside when it cannot run is the hole it exists to close, reopened one condition lower.
 

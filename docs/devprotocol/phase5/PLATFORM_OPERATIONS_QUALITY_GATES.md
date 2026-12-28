@@ -70,7 +70,7 @@ pass/fail gate signals, migration `up`/`down` pairs, service-liveness probes onl
 |---|---|---|
 | `.github/workflows/gates.yml` in all 17 repos (the code gates of the sub-repos; `marketplace-nginx` runs its own test suite, ADR-030; the parent its cross-repo self-tests, ADR-060), the light `.githooks/` and the `scorecard-floor` and `qodana` jobs (ADR-063) | Any domain resolver's business logic | This context proves correctness, never implements a feature |
 | `BEs/marketplace-db-setup/migrations/` (immutable) + `lib/schemas/*.js` builders | Editing an applied migration | Immutability rule — a new shape is a new migration, not an edit |
-| Each repo's `qodana.yaml`/`qodana.sh`/`stryker.config.mjs`/`vitest.config.mts` thresholds | Lowering any threshold to unblock a story | BCON-02, NFR-MA05 — the fix is always a test |
+| Each repo's `qodana.yaml`/`stryker.config.mjs`/`vitest.config.mts` thresholds | Lowering any threshold to unblock a story | BCON-02, NFR-MA05 — the fix is always a test |
 | `marketplace-services-status` (`server.ts`, `systemd.ts`, `monitor.ts`, `probe.ts`, `config.ts`) | Moving it back into the parent | A repo of its own, tracked as a submodule, since ADR-060, which supersedes ADR-025 |
 | `core.hooksPath` wiring + each repo's `"postinstall"` script | Forge-side branch protection | Where these repos get published is the platform owner's open call (`docs/workflow.md` §Repo layout) |
 
@@ -160,7 +160,6 @@ passed.
 **Acceptance criteria:**
 - `./scripts/audit-check.sh` §7 fails on any of the seventeen repos whose `core.hooksPath` is not `.githooks` or
   whose `.githooks/pre-commit` is not executable (MC-15).
-- `qodana.sh` stays mode `100755` in every repo that has one, so a manual scan runs.
 
 ### Migrations are immutable; a shape change is a new migration, never an edit   `built`
 Technical story: the one deliberate exception (2026-08-04 rename) is recorded, not a precedent.
