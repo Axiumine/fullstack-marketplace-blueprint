@@ -567,7 +567,7 @@ Cache-bypass mechanism, the other half of the SSR/CSR security boundary
 ```conf
 map $http_cookie $mkt_user_no_cache {
 	default                            0;
-	"~*(^|;\s*)refresh_token(\.sig)?=" 1;
+	"~*(^|;\s*)(__Host-)?refresh_token(\.sig)?=" 1;
 }
 ```
 

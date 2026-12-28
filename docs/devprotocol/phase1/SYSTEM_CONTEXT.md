@@ -437,7 +437,7 @@ half of the §5.1 mechanism:
 # marketplace-nginx/conf.d/30-cache.conf:32-35
 map $http_cookie $mkt_user_no_cache {
 	default                            0;
-	"~*(^|;\s*)refresh_token(\.sig)?=" 1;
+	"~*(^|;\s*)(__Host-)?refresh_token(\.sig)?=" 1;
 }
 ```
 
