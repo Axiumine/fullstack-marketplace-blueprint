@@ -30,9 +30,8 @@ and three frontends.
 | Node | **v26.13.1** exactly | pinned in `.nvmrc` and in every `package.json`'s `engines`. Yarn 4 does not enforce `engines`, so nothing stops `yarn install` under a different node: the git hooks of the TypeScript packages check it when they run `yarn`, and `node -v` below is how you check it before |
 | nvm | any | the git hooks select the pinned node through it, and block with the `nvm install` line if it is missing |
 | yarn | **4.18.1**, through Corepack 0.36.0 | every `package.json` pins yarn in `packageManager`, and `corepack enable` (once per node install) makes `yarn` resolve to that binary instead of a global Yarn 1, which refuses the project. ⚠️ **Node 26 ships without Corepack**, so it is installed first: `npm install -g corepack@0.36.0 && corepack enable`. `npm` installs nothing else here |
-| Docker Engine | 24+ with Compose v2 | the database cluster, and a manual `./qodana.sh` scan |
+| Docker Engine | 24+ with Compose v2 | the database cluster |
 | `openssl` | any | mints the replica-set keyfile, the CSFLE master key and the cookie signing keys |
-| a Qodana Cloud token | — | **optional.** Only a manual `./qodana.sh` needs it, in `.env`. No hook runs Qodana: CI does, on a `v*` tag |
 
 ```bash
 nvm install 26.13.1 && nvm use 26.13.1

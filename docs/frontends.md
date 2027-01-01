@@ -189,10 +189,6 @@ the parent workspace). Three things to know before editing it:
 - **Its own Qodana Cloud project (`xPKXD`) and its own token.** Do not point it at another repo's token
    — the reports would land in that project and corrupt its baseline.
 
-⚠️ `marketplace-services-status/qodana.sh` must stay mode `100755`. At `100644` a manual run dies with
-`Permission denied` before reaching Qodana. The mode is tracked, so fix it with `chmod +x` **and**
-`git update-index --chmod=+x`.
-
 ## Current suite sizes
 
 | App | Test files | Tests | Mutants killed / timed out / survived |
